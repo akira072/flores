@@ -2,7 +2,7 @@ import * as T from 'three';
 export function generateRose(count=48000) {
  const positions:number[]=[], colors:number[]=[], vertices:number[]=[], lines:number[]=[], lineColors:number[]=[];
  let seed=42; const rand=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
- const dark=new T.Color('#64102e'), pink=new T.Color('#f04b87'), pale=new T.Color('#ffc0d8'), green=new T.Color('#65ad75');
+ const dark=new T.Color('#a32b50'), pink=new T.Color('#ff79a5'), pale=new T.Color('#ffc0d8'), green=new T.Color('#91e6a0');
  function sample(surface:(u:number,v:number)=>T.Vector3,n:number,leaf=false){
   const col=(u:number,v:number)=>leaf?green.clone().multiplyScalar(.45+.55*u):dark.clone().lerp(pink,.25+.65*u).lerp(pale,.45*Math.pow(u,8)).multiplyScalar(.8+.2*(1-v*v));
   for(let k=0;k<n;k++){const u=rand(),v=2*rand()-1;positions.push(...surface(u,v).toArray());colors.push(...col(u,v).toArray());}
