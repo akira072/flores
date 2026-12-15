@@ -1,1 +1,0 @@
-Extract into existing Flores root. No new dependencies. Stop dev server before extraction. Run pnpm exec tsc --noEmit, pnpm exec eslint ., pnpm build. Start pnpm dev and test all six flowers in both modes. Inspector: /dev/typography (development only). Old Rose.tsx may remain unused. Font fallback uses installed fonts; no bundled fonts. This is an untested prototype update.
