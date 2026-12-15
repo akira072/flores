@@ -1,26 +1,139 @@
+
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #f5f0f2;
+  --muted: #777077;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+.experience {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 32px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.brand {
+  font-family: Georgia, serif;
+  font-size: 38px;
+  letter-spacing: -2px;
+}
+
+.edition,
+.eyebrow,
+.footer {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+.flower-info {
+  position: absolute;
+  bottom: 110px;
+  left: 48px;
+  pointer-events: none;
+}
+
+.flower-info h1 {
+  font-family: Georgia, serif;
+  font-size: clamp(64px, 9vw, 140px);
+  font-weight: 400;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  margin: 16px 0;
+}
+
+.flower-info p {
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-style: italic;
+  color: #c0a7b4;
+}
+
+.footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 28px 48px;
+  pointer-events: none;
+}
+
+.loading {
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  font-family: Georgia, serif;
+  font-style: italic;
+  color: #c0a7b4;
+}
+
+::selection {
+  background: #f84d87;
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .header {
+    padding: 24px;
+  }
+
+  .brand {
+    font-size: 30px;
+  }
+
+  .edition {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+
+  .flower-info {
+    left: 24px;
+    bottom: 90px;
+  }
+
+  .flower-info p {
+    font-size: 14px;
+  }
+
+  .footer {
+    padding: 24px;
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
 }
