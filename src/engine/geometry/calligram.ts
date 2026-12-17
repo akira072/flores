@@ -1,35 +1,72 @@
 import * as T from 'three';
+import {surfaceNormal} from './surfaceDetail';
 export type Surface = {fn:(u:number,v:number)=>T.Vector3; color:(u:number,v:number)=>T.Color; axial?:boolean};
-// Pack complete shaped phrases into non-overlapping parameter-space ribbons.
-export function calligram(surfaces:Surface[], aspects:number[]){
- const p:number[]=[],uv:number[]=[],colors:number[]=[],indices:number[]=[];let phrase=0;
- for(const surface of surfaces){
-  const {color}=surface;
-  const fn=surface.axial ? (u:number,v:number)=>surface.fn((v+1)/2,2*u-1) : surface.fn;
-  const length=fn(.1,0).distanceTo(fn(.9,0));
-  const rows=surface.axial? 8 : Math.max(2,Math.min(18,Math.ceil(length/.095)));
-  for(let row=0;row<rows;row++){
-   const u0=(row+.13)/rows,u1=(row+.87)/rows,u=(u0+u1)/2;
-   const height=fn(u0,0).distanceTo(fn(u1,0));
-   let width=0;for(let j=0;j<24;j++)width+=fn(u,-.94+1.88*j/24).distanceTo(fn(u,-.94+1.88*(j+1)/24));
-   if(width<.015||height<.003)continue;
-   const aspect=aspects[phrase%aspects.length];
-   const count=Math.max(1,Math.min(surface.axial?32:8,Math.floor(width/(height*aspect))));
-   for(let k=0;k<count;k++){
-    const id=phrase++%aspects.length;
-    const slot=1.88/count,mid=-.94+slot*(k+.5);
-    const span=Math.min(slot*.96,1.88*height*aspects[id]/width);
-    const h=Math.min(1,(width*span/1.88)/(height*aspects[id]));
-    const start=p.length/3,segments=12;
-    for(let j=0;j<=segments;j++)for(let side=0;side<2;side++){
-     const v=mid+span*(j/segments-.5),s=u+(side-.5)*(u1-u0)*h;
-     const q=fn(s,v);p.push(q.x,q.y,q.z);
-     const c=color(s,v);colors.push(c.r,c.g,c.b);
-     uv.push((id%4+j/segments)/4,1-(Math.floor(id/4)+1-side)/8);
+export type PhraseRect = {aspect:number; uv:readonly [number,number,number,number]};
+
+// Use distance along each surface row rather than uniform parameter slots.
+export function calligram(surfaces:Surface[], entries:readonly PhraseRect[]){
+  const positions:number[]=[], colors:number[]=[], normals:number[]=[], localUV:number[]=[], rects:number[]=[], upVectors:number[]=[], indices:number[]=[];
+  let phrase=0;
+  for(const surface of surfaces){
+    const fn=surface.axial ? (u:number,v:number)=>surface.fn((v+1)/2,2*u-1) : surface.fn;
+    const col=surface.axial ? (u:number,v:number)=>surface.color((v+1)/2,2*u-1) : surface.color;
+    const length=fn(.1,0).distanceTo(fn(.9,0));
+    const rows=surface.axial?8:Math.max(2,Math.min(18,Math.ceil(length/.10)));
+    for(let row=0;row<rows;row++){
+      const u0=(row+.10)/rows,u1=(row+.90)/rows,u=(u0+u1)/2;
+      const n=32, distances=[0];
+      let previous=fn(u,-.94);
+      for(let j=1;j<=n;j++){
+        const next=fn(u,-.94+1.88*j/n);
+        distances.push(distances[j-1]+next.distanceTo(previous));
+        previous=next;
+      }
+      const width=distances[n];
+      const height=fn(u0,0).distanceTo(fn(u1,0));
+      if(width<.015||height<.003||entries.length===0)continue;
+      function parameter(distance:number){
+        let j=1;
+        while(j<n && distances[j]<distance)j++;
+        const fraction=(distance-distances[j-1])/Math.max(1e-9,distances[j]-distances[j-1]);
+        return -.94+1.88*(j-1+Math.max(0,Math.min(1,fraction)))/n;
+      }
+      let cursor=0;
+      const gap=height*.12;
+      for(let k=0;k<(surface.axial?32:8)&&cursor<width-gap;k++){
+        const entry=entries[phrase++%entries.length];
+        const remaining=width-cursor;
+        const h=Math.min(height,(remaining-gap)/entry.aspect);
+        if(h<height*.40)break;
+        const w=h*entry.aspect;
+        const start=positions.length/3,segments=12;
+        const mid=parameter(cursor+w*.5);
+        const up=fn(u1,mid).sub(fn(u0,mid)).normalize();
+        if(up.lengthSq()<.001)up.set(0,1,0);
+        for(let j=0;j<=segments;j++){
+          const v=parameter(cursor+w*j/segments);
+          for(let side=0;side<2;side++){
+            const s=u+(side-.5)*(u1-u0)*(h/height);
+            const p=fn(s,v),c=col(s,v);
+            positions.push(p.x,p.y,p.z);colors.push(c.r,c.g,c.b);
+            normals.push(...surfaceNormal(fn,s,v).toArray());
+            localUV.push(j/segments,side);
+            rects.push(...entry.uv);upVectors.push(...up.toArray());
+          }
+        }
+        for(let j=0;j<segments;j++){
+          const a=start+j*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);
+        }
+        cursor+=w+gap;
+      }
     }
-    for(let j=0;j<segments;j++){const a=start+j*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
-   }
   }
- }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);return g;
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(localUV,2));
+  g.setAttribute('atlasRect',new T.Float32BufferAttribute(rects,4));
+  g.setAttribute('readUp',new T.Float32BufferAttribute(upVectors,3));
+  g.setIndex(indices);
+  return g;
 }
