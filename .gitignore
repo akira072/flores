@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Licensed audio is supplied by the site owner, not bundled with the source.
+/public/audio/*
+!/public/audio/README.md

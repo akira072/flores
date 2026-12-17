@@ -24,6 +24,16 @@ pnpm dev
 
 Open http://localhost:3000.
 
+## Music (v0.11.0)
+
+The local soundtrack player preloads **golden hour** and **her** by JVKE using separate audio elements. Place the licensed recordings at `public/audio/golden-hour.mp3` and `public/audio/her.mp3`. The queue cycles automatically after playback starts, and manual pauses stay paused. The browser controls whether it honors preload hints. Set `NEXT_PUBLIC_FLORES_LOCAL_MUSIC=0` before building for a Spotify-only deployment.
+
+Both players use a compact glass-inspired interface. The soundtrack includes actual playback progress and seeking. The Spotify panel has separate Collection and Your link tabs using React Bits classic GooeyNav, adapted to CSS with no additional WebGL context; reduced-motion preferences disable its particle animation.
+
+The independent Spotify player shuffles the seven curated tracks on its first opening each page visit, selects the first randomized track, and offers a reshuffle button. Visitors can also paste an official Spotify track, album or playlist URL (or URI). No Web API keys are needed. Spotify playback starts only through the visible Spotify controls. Browsing, opening or loading a different Spotify track does not pause local playback; actual Spotify playback events pause the local player. Starting local playback pauses the Spotify embed without closing its panel. Closing Spotify does not automatically resume local music.
+
+The MP3s are not included in the MIT license and are ignored by Git by default. Production deployments must supply your licensed audio separately. Spotify full-song availability and playback depend on the provider and browser.
+
 ## Release checks
 
 ```bash

@@ -5,6 +5,7 @@ import {chapters as gallery,type ChapterId} from '@/data/flowers';
 import {MORPH_DURATION,BOUQUET_DURATION,REDUCED_DURATION,type FlowerTransition} from '@/engine/transitions/timeline';
 import {chapterAtOffset,keyboardChapter} from '@/engine/transitions/navigation';
 import TitleLaser from '@/components/animations/TitleLaser';
+import MusicPlayer from '@/components/music/MusicPlayer';
 import type {Atlas} from '@/engine/typography/atlas';
 import SceneBoundary,{SceneUnavailable} from '@/components/canvas/SceneBoundary';
 const Scene=dynamic(()=>import('@/components/canvas/FlowerScene'),{ssr:false});
@@ -109,6 +110,7 @@ export default function Home(){
  const modeLabel=mode.kind==='loading'?'Loading languages…':mode.kind==='error'?'Retry language mode':text?'Language mode':'Particle mode';
  const modeAccess=mode.kind==='error'?'Language fonts unavailable. Retry language mode':mode.kind==='loading'?'Loading languages':text?'Language mode. Switch to particle mode':'Particle mode. Switch to language mode';
  return <main className="journey">
+   <MusicPlayer/>
    <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{flower.name}, chapter {index+1} of {gallery.length}.</div>
    <div className="sr-only" role="status" aria-live="polite">{mode.kind==='error'?'Language fonts failed to load. Particle mode remains available. Retry language mode.':mode.kind==='loading'?'Loading language fonts.':text?'Language mode active.':'Particle mode active.'}</div>
    <div className={`flores cinematic mood-${flower.id}`} style={{'--laser':colors[index],'--transition-ms':duration+'ms'} as React.CSSProperties} aria-busy={locked}>
