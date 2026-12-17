@@ -1,23 +1,42 @@
 'use client';
 
+import {useEffect,useState} from 'react';
+import {ease,type FlowerTransition} from '@/engine/transitions/timeline';
 import LaserFlow from '@/components/animations/LaserFlow';
 
 interface TitleLaserProps {
   color: string;
   reduced: boolean;
+  targetColor?: string;
+  transition?: FlowerTransition|null;
 }
 
 export default function TitleLaser({
   color,
   reduced,
+  targetColor=color,
+  transition=null,
 }: TitleLaserProps) {
+  const [animatedColor,setAnimatedColor]=useState(color);
+  useEffect(()=>{
+    if(reduced||!transition||transition.started===null)return;
+    const start=transition.started;
+    const a=parseInt(color.slice(1),16),b=parseInt(targetColor.slice(1),16);
+    const tick=()=>{
+      const t=ease((performance.now()-start)/transition.duration);
+      const channels=[16,8,0].map(shift=>Math.round(((a>>shift)&255)*(1-t)+((b>>shift)&255)*t));
+      setAnimatedColor('#'+channels.map(c=>c.toString(16).padStart(2,'0')).join(''));
+    };
+    const timer=window.setInterval(tick,50);
+    return()=>window.clearInterval(timer);
+  },[color,targetColor,transition,reduced]);
   if (reduced) return null;
 
   return (
     <div className="title-laser" aria-hidden="true">
       <LaserFlow
         beamPosition={0.4}
-        color={color}
+        color={transition&&transition.started!==null?animatedColor:color}
         intensity={3.85}
         beamWidth={4.3}
         flare={5}

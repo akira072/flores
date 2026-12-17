@@ -1,5 +1,8 @@
+
 import type { Metadata } from "next";
 import "./globals.css";
+
+
 
 export const metadata: Metadata = {
   title: "Flores — Flowers That Never Fade",

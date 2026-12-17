@@ -3,73 +3,64 @@ import {useMemo,useRef,useEffect,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import {calligram} from '@/engine/geometry/calligram';
+import {typographyProfiles,type TypographyProfile} from '@/engine/geometry/typographyProfiles';
+import {calligram as repositoryCalligram} from '@/engine/geometry/clusterTypography';
 import {generateFlower} from '@/engine/geometry/collection';
 import {getAtlas} from '@/engine/typography/atlas';
 import type {FlowerId} from '@/data/flowers';
+import {opacityFor,type FlowerTransition} from '@/engine/transitions/timeline';
 
-const styles={rose:.24,lily:.38,tulip:.29,sunflower:.42,lavender:.65,hydrangea:.33} as const;
-// Always fully formed. All three visual passes share the same subtle deformation.
-const motion=`uniform float time;uniform float sway;
-vec3 living(vec3 p){
- float h=max(0.,p.y+2.95);float head=smoothstep(.65,1.15,p.y);
- p.x+=sin(time*sway+h*.65)*.018*h*h;
- p.z+=sin(time*sway*.7+h*.4)*.009*h*h;
- p.xz*=1.+head*.012*sin(time*1.2+p.y*2.);
- return p;
-}`;
-// Two-sided botanical surfaces: soft key, directional fill and rim.
-// Colours are linear until the final display transform.
-const light=`vec3 lit(vec3 pigment,vec3 n,vec3 eye){
- n=normalize(n);eye=normalize(eye);
- float key=abs(dot(n,normalize(vec3(-.55,.85,.65))));
- float fill=abs(dot(n,normalize(vec3(.65,.15,.4))));
- float rim=pow(1.-abs(dot(n,eye)),2.5);
- vec3 result=pigment*(.64+.52*key+.17*fill);
- result+=pigment*rim*.22;
- return pow(clamp(result,vec3(.0001),vec3(1.)),vec3(.4545));
-}`;
+import {styles,motion,light} from '@/engine/transitions/flowerShaders';
 const pointVertex=`${motion} ${light}
 attribute vec3 botanicalNormal;
-varying vec3 c;varying float shimmer;
+varying vec3 c;varying float shimmer;varying float head;
 uniform float pixelRatio;
 void main(){
  vec3 p=living(position);vec4 mv=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*mv;
  c=lit(color,normalMatrix*botanicalNormal,-mv.xyz);
+ head=smoothstep(.47,.72,position.y);
  shimmer=.91+.09*sin(position.x*19.+position.z*12.+time*1.6);
  gl_PointSize=clamp(20./max(.1,-mv.z),1.2,4.6)*pixelRatio;
 }`;
-const pointFragment=`varying vec3 c;varying float shimmer;uniform float textMode;
+const pointFragment=`varying vec3 c;varying float shimmer;varying float head;uniform float textMode;
+uniform float opacityScale;uniform float supportOpacity;uniform float headGain;uniform vec3 headTint;uniform float tintStrength;
 void main(){
  float r=length(gl_PointCoord-.5)*2.;float a=1.-smoothstep(.16,1.,r);
  if(a<.015)discard;
- gl_FragColor=vec4(c*shimmer,a*mix(1.,.10,textMode));
+ vec3 pigment=mix(c,max(c,headTint*.70),head*tintStrength*textMode);
+ // Lift only bloom highlights during language mode; particle mode is identical.
+ pigment=clamp(pigment*mix(1.,headGain,head*textMode),0.,1.);
+ gl_FragColor=vec4(pigment*shimmer,a*mix(1.,supportOpacity,textMode)*opacityScale);
 }`;
 const textVertex=`${motion} ${light}
 attribute vec4 atlasRect;attribute vec3 readUp;
+uniform float highlight;uniform float exposure;uniform vec3 inkTint;
 varying vec2 vLocal;varying vec4 vRect;varying vec3 c;varying float turn;
 void main(){
  vLocal=uv;vRect=atlasRect;
  turn=step((modelViewMatrix*vec4(readUp,0.)).y,0.);
  vec4 mv=modelViewMatrix*vec4(living(position),1.);
- c=mix(lit(color,normalMatrix*normal,-mv.xyz),vec3(1.),.27);
+ c=clamp(mix(lit(color,normalMatrix*normal,-mv.xyz),inkTint,highlight)*exposure,0.,1.);
  gl_Position=projectionMatrix*mv;
 }`;
-const textFragment=`uniform sampler2D atlas;
+const textFragment=`uniform sampler2D atlas;uniform float opacityScale;uniform float inkLow;uniform float inkHigh;
 varying vec2 vLocal;varying vec4 vRect;varying vec3 c;varying float turn;
 void main(){
  float x=gl_FrontFacing?vLocal.x:1.-vLocal.x;
  vec2 oriented=mix(vec2(x,vLocal.y),vec2(1.-x,1.-vLocal.y),turn);
  vec2 sampleUV=mix(vRect.xy,vRect.zw,oriented);
  float ink=texture2D(atlas,sampleUV).a;
- float coverage=smoothstep(.20,.52,ink);
+ float coverage=smoothstep(inkLow,inkHigh,ink);
  if(coverage<.035)discard;
- gl_FragColor=vec4(c,coverage);
+ gl_FragColor=vec4(c,coverage*opacityScale);
 }`;
 
-export default function Botanical({id,typography,reduced}:{id:FlowerId;typography:boolean;reduced:boolean}){
+export default function Botanical({id,typography,reduced,transition=null,sharedTimeRef}:{id:FlowerId;typography:boolean;reduced:boolean;transition?:FlowerTransition|null;sharedTimeRef?:React.RefObject<number>}){
  const group=useRef<T.Group>(null),elapsed=useRef(0);
  const points=useRef<T.Points>(null),depth=useRef<T.Mesh>(null),text=useRef<T.Mesh>(null),lines=useRef<T.LineSegments>(null);
+ const profile:TypographyProfile=typographyProfiles[id];
+ const repositoryDesign=id==='lavender'||id==='hydrangea';
  const [atlas,setAtlas]=useState<Awaited<ReturnType<typeof getAtlas>>|null>(null);
  useEffect(()=>{
    if(!typography)return;
@@ -90,21 +81,24 @@ export default function Botanical({id,typography,reduced}:{id:FlowerId;typograph
  },[id]);
  const words=useMemo(()=>{
    if(!atlas||!typography)return null;
-   const g=calligram(r.surfaces,atlas.entries);
+   const g=repositoryDesign?repositoryCalligram(r.surfaces,atlas.entries):calligram(r.surfaces,atlas.entries,profile);
    const tex=new T.CanvasTexture(atlas.canvas);
    tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;
    return {g,tex};
- },[atlas,typography,r]);
+ },[atlas,typography,r,repositoryDesign,profile]);
  useEffect(()=>()=>{r.pg.dispose();r.lg.dispose();r.mg.dispose();},[r]);
  useEffect(()=>()=>{words?.g.dispose();words?.tex.dispose();},[words]);
  const showText=typography&&words!==null;
- const uniforms=()=>({time:{value:0},sway:{value:styles[id]}});
+ const uniforms=()=>({time:{value:0},sway:{value:styles[id]},opacityScale:{value:transition&&transition.to===id?0:1}});
  useFrame((state,dt)=>{
    elapsed.current+=Math.min(dt,.05);
-   const t=reduced?0:elapsed.current;
+   const t=reduced?0:(sharedTimeRef?.current??elapsed.current);
+   const opacity=opacityFor(id,transition,performance.now());
+   if(group.current)group.current.visible=opacity>.001;
    for(const obj of [points.current,depth.current,text.current,lines.current]){
      if(!obj)continue;
      const m=obj.material as T.ShaderMaterial;m.uniforms.time.value=t;
+     if(m.uniforms.opacityScale)m.uniforms.opacityScale.value=opacity;
    }
    if(points.current){
      const m=points.current.material as T.ShaderMaterial;
@@ -118,15 +112,15 @@ export default function Botanical({id,typography,reduced}:{id:FlowerId;typograph
        vertexShader={`${motion} void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(living(position),1.);}`} fragmentShader="void main(){gl_FragColor=vec4(0.);}"/>
    </mesh>
    <points ref={points} geometry={r.pg} renderOrder={1} frustumCulled={false}>
-     <shaderMaterial vertexColors transparent depthWrite={false} uniforms={{...uniforms(),pixelRatio:{value:1},textMode:{value:showText?1:0}}} vertexShader={pointVertex} fragmentShader={pointFragment}/>
+     <shaderMaterial vertexColors transparent depthWrite={false} uniforms={{...uniforms(),pixelRatio:{value:1},textMode:{value:showText?1:0},supportOpacity:{value:profile.supportOpacity},headGain:{value:profile.headGain??1},headTint:{value:new T.Color(profile.headTint).convertLinearToSRGB()},tintStrength:{value:profile.tintStrength}}} vertexShader={pointVertex} fragmentShader={pointFragment}/>
    </points>
    <lineSegments ref={lines} geometry={r.lg} visible={!showText} renderOrder={2} frustumCulled={false}>
      <shaderMaterial vertexColors transparent depthWrite={false} uniforms={uniforms()}
        vertexShader={`${motion} varying vec3 c;void main(){c=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(living(position),1.);}`}
-       fragmentShader="varying vec3 c;void main(){gl_FragColor=vec4(pow(max(c,vec3(.001)),vec3(.5)),.13);}"/>
+       fragmentShader="uniform float opacityScale;varying vec3 c;void main(){gl_FragColor=vec4(pow(max(c,vec3(.001)),vec3(.5)),.13*opacityScale);}"/>
    </lineSegments>
    {words&&<mesh ref={text} geometry={words.g} frustumCulled={false} renderOrder={3}>
-     <shaderMaterial vertexColors side={T.DoubleSide} transparent depthWrite polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-4} uniforms={{...uniforms(),atlas:{value:words.tex}}} vertexShader={textVertex} fragmentShader={textFragment}/>
+     <shaderMaterial vertexColors side={T.DoubleSide} transparent depthWrite polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-4} uniforms={{...uniforms(),atlas:{value:words.tex},inkLow:{value:profile.inkLow??.17},inkHigh:{value:profile.inkHigh??.48},inkTint:{value:new T.Color(profile.inkTint??'#ffffff').convertLinearToSRGB()},highlight:{value:profile.highlight},exposure:{value:profile.exposure}}} vertexShader={textVertex} fragmentShader={textFragment}/>
    </mesh>}
  </group>;
 }

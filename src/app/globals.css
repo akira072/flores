@@ -10,3 +10,13 @@ html,body{margin:0;background:#000;color:#f6e9ef;font-family:Arial,sans-serif}.f
 .cinematic .title-laser{position:absolute;inset:0 auto 0 0;width:clamp(72px,12vw,180px);height:100%;transform:translateX(-38%);opacity:.72;clip-path:none;pointer-events:none;overflow:hidden;mask-image:linear-gradient(to right,#000 55%,transparent 100%)}
 .cinematic section{z-index:1;text-align:left;left:clamp(32px,5vw,76px);right:0}.cinematic h1{margin:8px 0;text-shadow:0 0 20px rgba(var(--mood),.35)}
 @media(max-width:700px){.cinematic .title-laser{width:72px;opacity:.45}.cinematic section{left:0;text-align:center}.cinematic h1{margin:8px auto}}
+
+/* v0.7.0 — shared timeline; the WebGL canvas and LaserFlow stay mounted. */
+.transition-atmosphere,.transition-title-in{opacity:0}
+.transition-atmosphere.is-running{animation:atmosphere-blend var(--transition-ms) ease-in-out both}
+.transition-title-out{animation:title-out var(--transition-ms) linear both}
+.transition-title-in.is-running{animation:title-in var(--transition-ms) linear both}
+@keyframes atmosphere-blend{from{opacity:0}to{opacity:1}}
+@keyframes title-out{0%{opacity:1}20%,100%{opacity:0}}
+@keyframes title-in{0%,65%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){@keyframes title-out{0%{opacity:1}50%,100%{opacity:0}}@keyframes title-in{0%,50%{opacity:0}100%{opacity:1}}}
