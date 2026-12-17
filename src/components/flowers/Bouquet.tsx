@@ -5,9 +5,10 @@ import * as T from 'three';
 import Botanical from './Botanical';
 import {bouquetPlacements,bouquetTransform,type BouquetPlacement} from '@/engine/geometry/bouquet';
 import {clamp01,ease,sampleTransition,opacityFor,type FlowerTransition} from '@/engine/transitions/timeline';
+import type {Atlas} from '@/engine/typography/atlas';
 
-type Props={typography:boolean;reduced:boolean;transition:FlowerTransition|null;sharedTimeRef:React.RefObject<number>};
-function BouquetFlower({placement,index,typography,reduced,transition,sharedTimeRef}:Props&{placement:BouquetPlacement;index:number}){
+type Props={atlas:Atlas|null;reduced:boolean;transition:FlowerTransition|null;sharedTimeRef:React.RefObject<number>};
+function BouquetFlower({placement,index,atlas,reduced,transition,sharedTimeRef}:Props&{placement:BouquetPlacement;index:number}){
  const root=useRef<T.Group>(null),opacityRef=useRef(1);
  const fit=useMemo(()=>bouquetTransform(placement),[placement]);
  useFrame(()=>{
@@ -36,7 +37,7 @@ function BouquetFlower({placement,index,typography,reduced,transition,sharedTime
  },-1);
  return <group ref={root} position={fit.anchor} quaternion={fit.quaternion} scale={fit.scale}>
    <group position={[0,2.95,0]}>
-     <Botanical id={placement.id} typography={typography} reduced={reduced} sharedTimeRef={sharedTimeRef}
+     <Botanical id={placement.id} atlas={atlas} reduced={reduced} sharedTimeRef={sharedTimeRef}
        sceneOpacityRef={opacityRef} arranged densityStride={2}/>
    </group>
  </group>;

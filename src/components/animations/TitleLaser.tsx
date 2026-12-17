@@ -17,7 +17,7 @@ export default function TitleLaser({
   targetColor=color,
   transition=null,
 }: TitleLaserProps) {
-  const [animatedColor,setAnimatedColor]=useState(color);
+  const [tint,setTint]=useState<{started:number|null;color:string}>({started:null,color});
   useEffect(()=>{
     if(reduced||!transition||transition.started===null)return;
     const start=transition.started;
@@ -25,7 +25,7 @@ export default function TitleLaser({
     const tick=()=>{
       const t=ease((performance.now()-start)/transition.duration);
       const channels=[16,8,0].map(shift=>Math.round(((a>>shift)&255)*(1-t)+((b>>shift)&255)*t));
-      setAnimatedColor('#'+channels.map(c=>c.toString(16).padStart(2,'0')).join(''));
+      setTint({started:start,color:'#'+channels.map(c=>c.toString(16).padStart(2,'0')).join('')});
     };
     const timer=window.setInterval(tick,50);
     return()=>window.clearInterval(timer);
@@ -36,7 +36,7 @@ export default function TitleLaser({
     <div className="title-laser" aria-hidden="true">
       <LaserFlow
         beamPosition={0.4}
-        color={transition&&transition.started!==null?animatedColor:color}
+        color={transition&&transition.started!==null&&tint.started===transition.started?tint.color:color}
         intensity={3.85}
         beamWidth={4.3}
         flare={5}

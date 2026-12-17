@@ -1,12 +1,12 @@
 'use client';
-import {useMemo,useRef,useEffect,useState} from 'react';
+import {useMemo,useRef,useEffect} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
 import {calligram} from '@/engine/geometry/calligram';
 import {typographyProfiles,type TypographyProfile} from '@/engine/geometry/typographyProfiles';
 import {calligram as repositoryCalligram} from '@/engine/geometry/clusterTypography';
 import {getFlowerData} from '@/engine/geometry/cache';
-import {getAtlas} from '@/engine/typography/atlas';
+import type {Atlas} from '@/engine/typography/atlas';
 import type {FlowerId} from '@/data/flowers';
 import {opacityFor,type FlowerTransition} from '@/engine/transitions/timeline';
 
@@ -56,18 +56,11 @@ void main(){
  gl_FragColor=vec4(c,coverage*opacityScale);
 }`;
 
-export default function Botanical({id,typography,reduced,transition=null,sharedTimeRef,sceneOpacityRef,arranged=false,densityStride=1}:{id:FlowerId;typography:boolean;reduced:boolean;transition?:FlowerTransition|null;sharedTimeRef?:React.RefObject<number>;sceneOpacityRef?:React.RefObject<number>;arranged?:boolean;densityStride?:number}){
+export default function Botanical({id,atlas,reduced,transition=null,sharedTimeRef,sceneOpacityRef,arranged=false,densityStride=1}:{id:FlowerId;atlas:Atlas|null;reduced:boolean;transition?:FlowerTransition|null;sharedTimeRef?:React.RefObject<number>;sceneOpacityRef?:React.RefObject<number>;arranged?:boolean;densityStride?:number}){
  const group=useRef<T.Group>(null),elapsed=useRef(0);
  const points=useRef<T.Points>(null),depth=useRef<T.Mesh>(null),text=useRef<T.Mesh>(null),lines=useRef<T.LineSegments>(null);
  const profile:TypographyProfile=typographyProfiles[id];
  const repositoryDesign=id==='lavender'||id==='hydrangea';
- const [atlas,setAtlas]=useState<Awaited<ReturnType<typeof getAtlas>>|null>(null);
- useEffect(()=>{
-   if(!typography)return;
-   let alive=true;
-   getAtlas().then(value=>{if(alive)setAtlas(value);}).catch(error=>console.warn('Flores typography unavailable; keeping particles visible',error));
-   return()=>{alive=false;};
- },[typography]);
  const r=useMemo(()=>{
    const d=getFlowerData(id);
    const geo=(p:Float32Array,c?:Float32Array)=>{
@@ -88,13 +81,13 @@ export default function Botanical({id,typography,reduced,transition=null,sharedT
    return {pg,lg:geo(d.lines,d.lineColors),mg:geo(d.vertices),surfaces:d.surfaces};
  },[id,densityStride]);
  const words=useMemo(()=>{
-   if(!atlas||!typography)return null;
+   if(!atlas)return null;
    const g=repositoryDesign?repositoryCalligram(r.surfaces,atlas.entries):calligram(r.surfaces,atlas.entries,profile);
    return {g,tex:atlas.texture};
- },[atlas,typography,r,repositoryDesign,profile]);
+ },[atlas,r,repositoryDesign,profile]);
  useEffect(()=>()=>{r.pg.dispose();r.lg.dispose();r.mg.dispose();},[r]);
  useEffect(()=>()=>{words?.g.dispose();},[words]);
- const showText=typography&&words!==null;
+ const showText=words!==null;
  const uniforms=()=>({time:{value:0},sway:{value:styles[id]},opacityScale:{value:transition&&transition.to===id?0:1}});
  useFrame((state,dt)=>{
    elapsed.current+=Math.min(dt,.05);

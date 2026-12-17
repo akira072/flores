@@ -5,17 +5,21 @@ import {chapters as gallery,type ChapterId} from '@/data/flowers';
 import {MORPH_DURATION,BOUQUET_DURATION,REDUCED_DURATION,type FlowerTransition} from '@/engine/transitions/timeline';
 import {chapterAtOffset,keyboardChapter} from '@/engine/transitions/navigation';
 import TitleLaser from '@/components/animations/TitleLaser';
+import type {Atlas} from '@/engine/typography/atlas';
 import SceneBoundary,{SceneUnavailable} from '@/components/canvas/SceneBoundary';
 const Scene=dynamic(()=>import('@/components/canvas/FlowerScene'),{ssr:false});
 function subscribe(cb:()=>void){const m=window.matchMedia('(prefers-reduced-motion: reduce)');m.addEventListener('change',cb);return ()=>m.removeEventListener('change',cb);}
 const colors=['#ff477e','#fff1d6','#ff7868','#ffc83d','#a78bfa','#79b8ff','#e9b6d1'];
 type Journey={index:number;transition:FlowerTransition|null};
+type Mode={kind:'particle'|'loading'|'error'}|{kind:'language';atlas:Atlas};
 const indexOf=(id:ChapterId)=>gallery.findIndex(f=>f.id===id);
 function nextJourney(index:number,target:number,reduced:boolean):Journey{
  return {index,transition:target===index?null:{from:gallery[index].id,to:gallery[target].id,started:null,duration:reduced?REDUCED_DURATION:gallery[index].id==='bouquet'||gallery[target].id==='bouquet'?BOUQUET_DURATION:MORPH_DURATION,reduced}};
 }
 export default function Home(){
- const [text,setText]=useState(false);
+ const [mode,setMode]=useState<Mode>({kind:'particle'});
+ const modeRequest=useRef(0);
+ const text=mode.kind==='language';
  const [sceneUnavailable,setSceneUnavailable]=useState(false);
  const [{index,transition},setJourney]=useState<Journey>({index:0,transition:null});
  const reduced=useSyncExternalStore(subscribe,()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches,()=>true);
@@ -24,15 +28,25 @@ export default function Home(){
  const desired=useRef(0);
  const go=useCallback((i:number)=>chapters.current[Math.max(0,Math.min(gallery.length-1,i))]?.scrollIntoView({behavior:'instant',block:'start'}),[]);
  const onUnavailable=useCallback(()=>{
+   modeRequest.current++;
+   setMode({kind:'particle'});
    setSceneUnavailable(true);
    setJourney({index:desired.current,transition:null});
  },[]);
  useEffect(()=>{
-   let frame=0;
+   let frame=0,previousWidth=window.innerWidth;
    const update=()=>{
      frame=0;
      const height=chapters.current[0]?.getBoundingClientRect().height??window.innerHeight;
-     const offset=track.current?-track.current.getBoundingClientRect().top:window.scrollY;
+     let offset=track.current?-track.current.getBoundingClientRect().top:window.scrollY;
+     const width=window.innerWidth;
+     if(Math.abs(width-previousWidth)>20){
+       // A rotation changes every chapter height. Keep the selected chapter
+       // rather than interpreting the old pixel offset as a new chapter.
+       const chapter=chapters.current[desired.current];
+       if(chapter){chapter.scrollIntoView({behavior:'instant',block:'start'});offset=desired.current*height;}
+     }
+     previousWidth=width;
      const target=chapterAtOffset(offset,height,gallery.length);
      desired.current=target;
      setJourney(prev=>{
@@ -78,14 +92,30 @@ export default function Home(){
    window.addEventListener('keydown',onKey);
    return()=>window.removeEventListener('keydown',onKey);
  },[index,locked,go]);
- const modeUnavailable=locked||sceneUnavailable;
+ const modeUnavailable=locked||sceneUnavailable||mode.kind==='loading';
+ const switchMode=async()=>{
+   if(modeUnavailable)return;
+   if(text){setMode({kind:'particle'});return;}
+   const request=++modeRequest.current;
+   setMode({kind:'loading'});
+   try{
+     const {getAtlas}=await import('@/engine/typography/atlas');
+     const atlas=await getAtlas();
+     if(request===modeRequest.current)setMode({kind:'language',atlas});
+   }catch{
+     if(request===modeRequest.current)setMode({kind:'error'});
+   }
+ };
+ const modeLabel=mode.kind==='loading'?'Loading languages…':mode.kind==='error'?'Retry language mode':text?'Language mode':'Particle mode';
+ const modeAccess=mode.kind==='error'?'Language fonts unavailable. Retry language mode':mode.kind==='loading'?'Loading languages':text?'Language mode. Switch to particle mode':'Particle mode. Switch to language mode';
  return <main className="journey">
    <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{flower.name}, chapter {index+1} of {gallery.length}.</div>
+   <div className="sr-only" role="status" aria-live="polite">{mode.kind==='error'?'Language fonts failed to load. Particle mode remains available. Retry language mode.':mode.kind==='loading'?'Loading language fonts.':text?'Language mode active.':'Particle mode active.'}</div>
    <div className={`flores cinematic mood-${flower.id}`} style={{'--laser':colors[index],'--transition-ms':duration+'ms'} as React.CSSProperties} aria-busy={locked}>
      <div className="atmosphere" aria-hidden="true"/>
      {transition&&<div key={incoming.id} className={`atmosphere mood-${incoming.id} transition-atmosphere ${running?'is-running':''}`} aria-hidden="true"/>}
      <div className="stage" role={sceneUnavailable?undefined:'img'} aria-label={sceneUnavailable?undefined:`${flower.name} rendered in ${text?'multilingual declarations of love':'colored particles'}`}>
-       {sceneUnavailable?<SceneUnavailable/>:<SceneBoundary onUnavailable={onUnavailable}><Scene id={flower.id} typography={text} reduced={reduced} transition={transition} onReady={onReady}/></SceneBoundary>}
+       {sceneUnavailable?<SceneUnavailable/>:<SceneBoundary onUnavailable={onUnavailable}><Scene id={flower.id} atlas={mode.kind==='language'?mode.atlas:null} reduced={reduced} transition={transition} onReady={onReady}/></SceneBoundary>}
      </div>
      <header>flores. <small>FOR MY LOVE / {String(index+1).padStart(3,'0')}</small></header>
      <div className="laser-panel">
@@ -94,7 +124,7 @@ export default function Home(){
        {transition&&<section key={incoming.id} className={`transition-title-in ${running?'is-running':''}`} aria-hidden="true" style={{'--laser':colors[targetIndex]} as React.CSSProperties}><small>{String(targetIndex+1).padStart(2,'0')} / {incoming.latin.toUpperCase()}</small><h1>{incoming.name}.</h1><p>{incoming.message}</p></section>}
      </div>
      <footer>
-       <button type="button" id="mode-toggle" aria-label={text?'Language mode. Switch to particle mode':'Particle mode. Switch to language mode'} aria-disabled={modeUnavailable} onClick={()=>{if(!modeUnavailable)setText(t=>!t);}}>{text?'Language mode':'Particle mode'}</button>
+       <button type="button" id="mode-toggle" aria-label={modeAccess} aria-disabled={modeUnavailable} aria-busy={mode.kind==='loading'} onClick={switchMode}>{modeLabel}</button>
        <nav aria-label="Flower selection"><button type="button" aria-label="Previous flower" aria-keyshortcuts="ArrowLeft" aria-disabled={locked||index===0} onClick={()=>{if(!locked&&index>0)go(index-1);}}>←</button><span aria-hidden="true">{index+1} / {gallery.length}</span><button type="button" aria-label="Next flower" aria-keyshortcuts="ArrowRight" aria-disabled={locked||index===gallery.length-1} onClick={()=>{if(!locked&&index<gallery.length-1)go(index+1);}}>→</button></nav>
        <small>SCROLL / DRAG TO EXPLORE</small>
      </footer>

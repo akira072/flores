@@ -9,6 +9,7 @@ import Bouquet from '@/components/flowers/Bouquet';
 import {SceneUnavailable} from './SceneBoundary';
 import {sampleTransition,isSpeciesTransition,type FlowerTransition} from '@/engine/transitions/timeline';
 import {isFlowerId,type ChapterId} from '@/data/flowers';
+import type {Atlas} from '@/engine/typography/atlas';
 
 const colors={rose:'#ff80ac',lily:'#fff4cc',tulip:'#ff9a92',sunflower:'#ffc65b',lavender:'#bda0ff',hydrangea:'#9dcaff',bouquet:'#eac2dd'};
 const cameraHeight:Record<ChapterId,number>={rose:2.65,lily:3.25,tulip:2.35,sunflower:3.65,lavender:2.25,hydrangea:2.65,bouquet:2.85};
@@ -45,7 +46,7 @@ function CameraMotion({id,reduced,transition,sharedTimeRef,initial,onReady}:{id:
  },-2);
  return null;
 }
-export default function FlowerScene({id,typography,reduced,transition,onReady}:{id:ChapterId;typography:boolean;reduced:boolean;transition:FlowerTransition|null;onReady:(from:ChapterId,to:ChapterId)=>void}){
+export default function FlowerScene({id,atlas,reduced,transition,onReady}:{id:ChapterId;atlas:Atlas|null;reduced:boolean;transition:FlowerTransition|null;onReady:(from:ChapterId,to:ChapterId)=>void}){
  const visible=useSyncExternalStore(subscribeVisibility,getVisible,()=>true);
  const [initial]=useState(id);
  const [camera]=useState(()=>({position:[0,cameraHeight[id],cameraDistance(id)] as [number,number,number],fov:43}));
@@ -56,8 +57,8 @@ export default function FlowerScene({id,typography,reduced,transition,onReady}:{
  return <Canvas camera={camera} dpr={[1,1.5]} frameloop={frameloop} fallback={<SceneUnavailable/>} gl={{alpha:true,preserveDrawingBuffer:false}}>
    <CameraMotion id={id} initial={initial} reduced={reduced} transition={transition} sharedTimeRef={sharedTimeRef} onReady={onReady}/>
    {ids.map(chapter=>isFlowerId(chapter)
-     ?<Botanical key={chapter} id={chapter} typography={typography} reduced={reduced} transition={transition} sharedTimeRef={sharedTimeRef}/>
-     :<Bouquet key={chapter} typography={typography} reduced={reduced} transition={transition} sharedTimeRef={sharedTimeRef}/>)}
+     ?<Botanical key={chapter} id={chapter} atlas={atlas} reduced={reduced} transition={transition} sharedTimeRef={sharedTimeRef}/>
+     :<Bouquet key={chapter} atlas={atlas} reduced={reduced} transition={transition} sharedTimeRef={sharedTimeRef}/>)}
    {transition&&!transition.reduced&&isSpeciesTransition(transition)&&<ParticleMorph key={transition.from+'-'+transition.to} transition={transition} sharedTimeRef={sharedTimeRef}/>}
    {!reduced&&<Sparkles count={85} scale={[7,6,5]} size={1.6} speed={.15} opacity={.35} color={colors[id]}/>}
    <OrbitControls target={[0,-.10,0]} enablePan={false} enableDamping={!reduced} minDistance={3} maxDistance={14} minPolarAngle={.3} maxPolarAngle={1.65}/>

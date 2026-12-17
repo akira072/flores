@@ -34,3 +34,29 @@ html,body{margin:0;background:#000;color:#f6e9ef;font-family:Arial,sans-serif}.f
 .cinematic header,.cinematic footer{padding-left:max(clamp(16px,4vw,48px),env(safe-area-inset-left));padding-right:max(clamp(16px,4vw,48px),env(safe-area-inset-right))}
 .scene-unavailable{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;color:#bca5b1;font-size:14px;line-height:1.6;max-width:100%}
 @media(max-width:380px){.cinematic nav{gap:6px}.cinematic footer{gap:4px}.cinematic footer button{padding-inline:10px}.cinematic section p{font-size:14px}}
+
+/* v0.9.1 — keep captions outside the botanical stage on portrait tablets
+   and short landscape displays. All ordinary desktop/mobile layouts stay put. */
+@media (min-width:701px) and (max-width:900px) and (orientation:portrait){
+  .cinematic .stage{inset:8% 0 25%}
+  .laser-panel{inset:0;width:100%}
+  .cinematic section{left:0;right:0;text-align:center;bottom:13%}
+  .cinematic h1{font-size:clamp(42px,7vw,68px);margin:8px auto}
+  .cinematic .title-laser{width:clamp(72px,12vw,108px);opacity:.55}
+  .chapter-progress{right:14px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .cinematic .stage{inset:9% 0 13% 43%}
+  .laser-panel{inset:0 auto 0 0;width:44%}
+  .cinematic section{left:clamp(18px,5vw,72px);right:0;bottom:27%;text-align:left}
+  .cinematic h1{font-size:clamp(28px,5vw,54px);margin:5px 0;line-height:1.05}
+  .cinematic section p{font-size:14px}
+  .cinematic header{font-size:26px;padding-block:10px}
+  .cinematic footer{padding-block:9px}
+  .cinematic footer>small{display:none}
+  .chapter-progress{right:10px;top:50%;transform:translateY(-50%);gap:5px}
+  .chapter-progress span{height:10px}
+}
+@media (max-width:380px){
+  #mode-toggle{max-width:calc(100vw - 178px);white-space:normal;line-height:1.15}
+}

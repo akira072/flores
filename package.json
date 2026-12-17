@@ -1,12 +1,13 @@
 {
   "name": "flores",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node scripts/check-release.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

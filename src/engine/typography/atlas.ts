@@ -5,15 +5,21 @@ import type {PhraseRect} from '../geometry/calligram';
 const script=(code:string)=>['hi','ar','ja','ko','zh'].includes(code)?code:'base';
 const family=(code:string)=>'Flores Script '+script(code).toUpperCase();
 const fontFor=(code:string)=>'700 64px "'+family(code)+'", sans-serif';
-async function loadFonts(){
+let fontsPending:Promise<void>|undefined;
+async function prepareFonts(){
   const groups=['base','hi','ar','ja','ko','zh'];
-  await Promise.all(groups.map(async group=>{
+  const faces=await Promise.all(groups.map(async group=>{
     const extension=['ja','ko','zh'].includes(group)?'otf':'ttf';
     const face=new FontFace(family(group),'url("/fonts/flores-'+group+'.'+extension+'")',{weight:'700'});
-    document.fonts.add(await face.load());
+    return face.load();
   }));
+  for(const face of faces)document.fonts.add(face);
 }
-type Atlas={texture:CanvasTexture; entries:PhraseRect[]};
+function loadFonts(){
+  if(!fontsPending)fontsPending=prepareFonts().catch(error=>{fontsPending=undefined;throw error;});
+  return fontsPending;
+}
+export type Atlas={texture:CanvasTexture; entries:PhraseRect[]};
 let pending:Promise<Atlas>|undefined;
 
 async function build():Promise<Atlas>{

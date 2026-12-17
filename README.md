@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Flores
 
-## Getting Started
+**Flowers that never fade, written in code.**
 
-First, run the development server:
+Flores is a browser-based, procedural botanical gallery built with Next.js, React Three Fiber, Three.js and TypeScript. Six flowers unfold into a final digital bouquet.
+
+## Experience
+
+- Rose, lily, tulip, sunflower, lavender, hydrangea and the final bouquet.
+- Particle mode and language mode (32 translations of “I love you”).
+- Cinematic, non-cyclic chapter transitions and ambient left-edge LaserFlow.
+- Scroll or use the previous/next controls to explore. Drag to orbit.
+- Keyboard: Left/Right arrows to change chapters; Home/End to jump to the first/final chapter.
+- Respects reduced-motion preferences and pauses drawing in hidden tabs.
+
+## Development
+
+Use the Node.js version supported by the project's installed Next.js release and the pnpm version declared in `package.json`.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install --frozen-lockfile
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Release checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm exec tsc --noEmit
+pnpm exec eslint .
+pnpm test
+pnpm build
+```
 
-## Learn More
+`pnpm test` compares the generated geometry with original commit `8511f01` (ensure that commit is available locally), then checks all directed flower morphs, bouquet transitions, caching, non-cyclic navigation, fonts and license files. Pass a different genuine baseline commit as an argument if needed.
 
-To learn more about Next.js, take a look at the following resources:
+## Architecture
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `src/app`: gallery navigation, theme transitions, presentation.
+- `src/components/canvas`: persistent WebGL canvas and accessible fallback.
+- `src/components/flowers`: procedural particle rendering, language geometry, morphs and bouquet assembly.
+- `src/engine/geometry`: deterministic flower generators and bounded model cache.
+- `src/engine/typography`: shared local-font atlas.
+- `src/engine/transitions`: shared transition timeline and particle pairing.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Licensing
 
-## Deploy on Vercel
+Original Flores code is MIT licensed; see [LICENSE.txt](LICENSE.txt). Third-party components and font subsets retain their own terms. LaserFlow is from React Bits (MIT + Commons Clause); the local Noto font subsets use SIL OFL 1.1. See [Third-party notices](THIRD_PARTY_NOTICES.md) and the `licenses/` directory for details.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Review the third-party terms before commercial reuse.
