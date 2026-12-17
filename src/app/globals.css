@@ -20,3 +20,6 @@ html,body{margin:0;background:#000;color:#f6e9ef;font-family:Arial,sans-serif}.f
 @keyframes title-out{0%{opacity:1}20%,100%{opacity:0}}
 @keyframes title-in{0%,65%{opacity:0}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){@keyframes title-out{0%{opacity:1}50%,100%{opacity:0}}@keyframes title-in{0%,50%{opacity:0}100%{opacity:1}}}
+
+/* v0.8.0: the final arrangement gets a soft, warm botanical atmosphere. */
+.mood-bouquet{--mood:91,48,68}

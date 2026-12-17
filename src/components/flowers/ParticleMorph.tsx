@@ -5,7 +5,7 @@ import * as T from 'three';
 import {generateFlower} from '@/engine/geometry/collection';
 import {pairParticles} from '@/engine/transitions/particlePairs';
 import {styles,motion,light} from '@/engine/transitions/flowerShaders';
-import {sampleTransition,type FlowerTransition} from '@/engine/transitions/timeline';
+import {sampleTransition,type SpeciesTransition} from '@/engine/transitions/timeline';
 
 const vertex=`${motion} ${light}
 attribute vec3 targetPosition;attribute vec3 targetColor;
@@ -33,7 +33,7 @@ void main(){
  if(a<.015)discard;gl_FragColor=vec4(pigment,a);
 }`;
 
-export default function ParticleMorph({transition,sharedTimeRef}:{transition:FlowerTransition;sharedTimeRef:React.RefObject<number>}){
+export default function ParticleMorph({transition,sharedTimeRef}:{transition:SpeciesTransition;sharedTimeRef:React.RefObject<number>}){
  const points=useRef<T.Points>(null);
  const {from,to}=transition;
  const geometry=useMemo(()=>{

@@ -56,7 +56,7 @@ void main(){
  gl_FragColor=vec4(c,coverage*opacityScale);
 }`;
 
-export default function Botanical({id,typography,reduced,transition=null,sharedTimeRef}:{id:FlowerId;typography:boolean;reduced:boolean;transition?:FlowerTransition|null;sharedTimeRef?:React.RefObject<number>}){
+export default function Botanical({id,typography,reduced,transition=null,sharedTimeRef,sceneOpacityRef,arranged=false,densityStride=1}:{id:FlowerId;typography:boolean;reduced:boolean;transition?:FlowerTransition|null;sharedTimeRef?:React.RefObject<number>;sceneOpacityRef?:React.RefObject<number>;arranged?:boolean;densityStride?:number}){
  const group=useRef<T.Group>(null),elapsed=useRef(0);
  const points=useRef<T.Points>(null),depth=useRef<T.Mesh>(null),text=useRef<T.Mesh>(null),lines=useRef<T.LineSegments>(null);
  const profile:TypographyProfile=typographyProfiles[id];
@@ -75,10 +75,18 @@ export default function Botanical({id,typography,reduced,transition=null,sharedT
      if(c)g.setAttribute('color',new T.BufferAttribute(c,3));
      return g;
    };
-   const pg=geo(d.positions,d.colors);
-   pg.setAttribute('botanicalNormal',new T.BufferAttribute(d.normals,3));
+   // Six plants share the same canvas. Retain the complete depth mesh, but
+   // deterministically sample the point cloud at bouquet scale.
+   const sparse=(values:Float32Array)=>{
+     if(densityStride<=1)return values;
+     const sample=new Float32Array(Math.ceil(values.length/3/densityStride)*3);
+     for(let i=0,j=0;i<values.length;i+=3*densityStride,j+=3)sample.set(values.subarray(i,i+3),j);
+     return sample;
+   };
+   const pg=geo(sparse(d.positions),sparse(d.colors));
+   pg.setAttribute('botanicalNormal',new T.BufferAttribute(sparse(d.normals),3));
    return {pg,lg:geo(d.lines,d.lineColors),mg:geo(d.vertices),surfaces:d.surfaces};
- },[id]);
+ },[id,densityStride]);
  const words=useMemo(()=>{
    if(!atlas||!typography)return null;
    const g=repositoryDesign?repositoryCalligram(r.surfaces,atlas.entries):calligram(r.surfaces,atlas.entries,profile);
@@ -93,7 +101,7 @@ export default function Botanical({id,typography,reduced,transition=null,sharedT
  useFrame((state,dt)=>{
    elapsed.current+=Math.min(dt,.05);
    const t=reduced?0:(sharedTimeRef?.current??elapsed.current);
-   const opacity=opacityFor(id,transition,performance.now());
+   const opacity=sceneOpacityRef?.current??opacityFor(id,transition,performance.now());
    if(group.current)group.current.visible=opacity>.001;
    for(const obj of [points.current,depth.current,text.current,lines.current]){
      if(!obj)continue;
@@ -104,7 +112,7 @@ export default function Botanical({id,typography,reduced,transition=null,sharedT
      const m=points.current.material as T.ShaderMaterial;
      m.uniforms.pixelRatio.value=state.gl.getPixelRatio();m.uniforms.textMode.value=showText?1:0;
    }
-   if(group.current)group.current.rotation.y=reduced?0:.22*Math.sin(t*.19);
+   if(group.current)group.current.rotation.y=reduced||arranged?0:.22*Math.sin(t*.19);
  });
  return <group ref={group}>
    <mesh ref={depth} geometry={r.mg} renderOrder={0} frustumCulled={false}>
