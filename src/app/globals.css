@@ -23,3 +23,14 @@ html,body{margin:0;background:#000;color:#f6e9ef;font-family:Arial,sans-serif}.f
 
 /* v0.8.0: the final arrangement gets a soft, warm botanical atmosphere. */
 .mood-bouquet{--mood:91,48,68}
+
+/* v0.9.0 — accessible controls and mobile safe areas without changing artwork. */
+.cinematic button{min-height:44px}
+.cinematic nav button{min-width:44px}
+.cinematic button[aria-disabled="true"]{opacity:.3;cursor:default}
+.cinematic button:focus-visible{outline:2px solid #ffc1d8;outline-offset:3px}
+.cinematic header{padding-top:max(clamp(16px,4vw,48px),env(safe-area-inset-top))}
+.cinematic footer{padding-bottom:max(clamp(16px,4vw,48px),env(safe-area-inset-bottom))}
+.cinematic header,.cinematic footer{padding-left:max(clamp(16px,4vw,48px),env(safe-area-inset-left));padding-right:max(clamp(16px,4vw,48px),env(safe-area-inset-right))}
+.scene-unavailable{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;color:#bca5b1;font-size:14px;line-height:1.6;max-width:100%}
+@media(max-width:380px){.cinematic nav{gap:6px}.cinematic footer{gap:4px}.cinematic footer button{padding-inline:10px}.cinematic section p{font-size:14px}}

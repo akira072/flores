@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as T from 'three';
-import {generateFlower} from '@/engine/geometry/collection';
+import {getFlowerData} from '@/engine/geometry/cache';
 import {pairParticles} from '@/engine/transitions/particlePairs';
 import {styles,motion,light} from '@/engine/transitions/flowerShaders';
 import {sampleTransition,type SpeciesTransition} from '@/engine/transitions/timeline';
@@ -37,7 +37,7 @@ export default function ParticleMorph({transition,sharedTimeRef}:{transition:Spe
  const points=useRef<T.Points>(null);
  const {from,to}=transition;
  const geometry=useMemo(()=>{
-   const p=pairParticles(generateFlower(from),generateFlower(to));
+   const p=pairParticles(getFlowerData(from),getFlowerData(to));
    const g=new T.BufferGeometry();
    for(const [name,data,size] of [
      ['position',p.positions,3],['targetPosition',p.targets,3],['color',p.colors,3],

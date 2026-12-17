@@ -53,7 +53,7 @@ export default function TitleLaser({
         revealOpacity={0.4}
         mouseInteraction={true}
         intro={true}
-        dpr={10}
+        dpr={1.5}
       />
     </div>
   );

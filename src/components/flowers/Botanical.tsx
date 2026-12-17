@@ -5,7 +5,7 @@ import * as T from 'three';
 import {calligram} from '@/engine/geometry/calligram';
 import {typographyProfiles,type TypographyProfile} from '@/engine/geometry/typographyProfiles';
 import {calligram as repositoryCalligram} from '@/engine/geometry/clusterTypography';
-import {generateFlower} from '@/engine/geometry/collection';
+import {getFlowerData} from '@/engine/geometry/cache';
 import {getAtlas} from '@/engine/typography/atlas';
 import type {FlowerId} from '@/data/flowers';
 import {opacityFor,type FlowerTransition} from '@/engine/transitions/timeline';
@@ -69,7 +69,7 @@ export default function Botanical({id,typography,reduced,transition=null,sharedT
    return()=>{alive=false;};
  },[typography]);
  const r=useMemo(()=>{
-   const d=generateFlower(id);
+   const d=getFlowerData(id);
    const geo=(p:Float32Array,c?:Float32Array)=>{
      const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));
      if(c)g.setAttribute('color',new T.BufferAttribute(c,3));
@@ -90,12 +90,10 @@ export default function Botanical({id,typography,reduced,transition=null,sharedT
  const words=useMemo(()=>{
    if(!atlas||!typography)return null;
    const g=repositoryDesign?repositoryCalligram(r.surfaces,atlas.entries):calligram(r.surfaces,atlas.entries,profile);
-   const tex=new T.CanvasTexture(atlas.canvas);
-   tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;
-   return {g,tex};
+   return {g,tex:atlas.texture};
  },[atlas,typography,r,repositoryDesign,profile]);
  useEffect(()=>()=>{r.pg.dispose();r.lg.dispose();r.mg.dispose();},[r]);
- useEffect(()=>()=>{words?.g.dispose();words?.tex.dispose();},[words]);
+ useEffect(()=>()=>{words?.g.dispose();},[words]);
  const showText=typography&&words!==null;
  const uniforms=()=>({time:{value:0},sway:{value:styles[id]},opacityScale:{value:transition&&transition.to===id?0:1}});
  useFrame((state,dt)=>{

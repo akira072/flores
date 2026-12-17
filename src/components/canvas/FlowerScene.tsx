@@ -1,21 +1,24 @@
 'use client';
 import {Canvas,useFrame} from '@react-three/fiber';
-import {useRef,useState} from 'react';
+import {useRef,useState,useSyncExternalStore} from 'react';
 import {PerspectiveCamera,Vector3} from 'three';
 import {OrbitControls,Sparkles} from '@react-three/drei';
 import Botanical from '@/components/flowers/Botanical';
 import ParticleMorph from '@/components/flowers/ParticleMorph';
 import Bouquet from '@/components/flowers/Bouquet';
+import {SceneUnavailable} from './SceneBoundary';
 import {sampleTransition,isSpeciesTransition,type FlowerTransition} from '@/engine/transitions/timeline';
 import {isFlowerId,type ChapterId} from '@/data/flowers';
 
 const colors={rose:'#ff80ac',lily:'#fff4cc',tulip:'#ff9a92',sunflower:'#ffc65b',lavender:'#bda0ff',hydrangea:'#9dcaff',bouquet:'#eac2dd'};
 const cameraHeight:Record<ChapterId,number>={rose:2.65,lily:3.25,tulip:2.35,sunflower:3.65,lavender:2.25,hydrangea:2.65,bouquet:2.85};
 const cameraDistance=(id:ChapterId)=>id==='bouquet'?10.65:9.1;
+function subscribeVisibility(onChange:()=>void){document.addEventListener('visibilitychange',onChange);return()=>document.removeEventListener('visibilitychange',onChange);}
+const getVisible=()=>!document.hidden;
 function CameraMotion({id,reduced,transition,sharedTimeRef,initial,onReady}:{id:ChapterId;reduced:boolean;transition:FlowerTransition|null;sharedTimeRef:React.RefObject<number>;initial:ChapterId;onReady:(from:ChapterId,to:ChapterId)=>void}){
  const height=useRef(cameraHeight[initial]),distance=useRef(cameraDistance(initial)),intro=useRef(0),ready=useRef<FlowerTransition|null>(null);
  const axis=useRef(new Vector3());
- useFrame(({camera},dt)=>{
+ useFrame(({camera,size},dt)=>{
    sharedTimeRef.current=reduced?0:sharedTimeRef.current+Math.min(dt,.05);
    if(transition&&transition.started===null&&ready.current!==transition){
      ready.current=transition;
@@ -30,18 +33,27 @@ function CameraMotion({id,reduced,transition,sharedTimeRef,initial,onReady}:{id:
      camera.position.addScaledVector(axis.current,range-distance.current);
      distance.current=range;
    }
-   if(!reduced&&intro.current<1.4&&camera instanceof PerspectiveCamera){
-     intro.current+=dt;const t=Math.min(1,intro.current/1.4);camera.fov=43+5*(1-t)**2;camera.updateProjectionMatrix();
+   if(camera instanceof PerspectiveCamera){
+     if(!reduced)intro.current=Math.min(1.4,intro.current+dt);
+     const baseFov=reduced?43:43+5*(1-intro.current/1.4)**2;
+     // Keep the original framing except on unusually narrow portrait stages.
+     // A minimum horizontal field of view prevents clipped bouquet blooms.
+     const aspect=Math.max(.1,size.width/Math.max(1,size.height));
+     const fov=2*Math.atan(Math.tan(baseFov*Math.PI/360)*Math.max(1,.69/aspect))*180/Math.PI;
+     if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;camera.updateProjectionMatrix();}
    }
  },-2);
  return null;
 }
 export default function FlowerScene({id,typography,reduced,transition,onReady}:{id:ChapterId;typography:boolean;reduced:boolean;transition:FlowerTransition|null;onReady:(from:ChapterId,to:ChapterId)=>void}){
+ const visible=useSyncExternalStore(subscribeVisibility,getVisible,()=>true);
  const [initial]=useState(id);
  const [camera]=useState(()=>({position:[0,cameraHeight[id],cameraDistance(id)] as [number,number,number],fov:43}));
  const sharedTimeRef=useRef(0);
  const ids=transition?[transition.from,transition.to]:[id];
- return <Canvas camera={camera} dpr={[1,1.5]} gl={{alpha:true,preserveDrawingBuffer:false}}>
+ // No continuous rendering on hidden tabs or motion-reduced idle chapters.
+ const frameloop=!visible?'never':reduced&&!transition?'demand':'always';
+ return <Canvas camera={camera} dpr={[1,1.5]} frameloop={frameloop} fallback={<SceneUnavailable/>} gl={{alpha:true,preserveDrawingBuffer:false}}>
    <CameraMotion id={id} initial={initial} reduced={reduced} transition={transition} sharedTimeRef={sharedTimeRef} onReady={onReady}/>
    {ids.map(chapter=>isFlowerId(chapter)
      ?<Botanical key={chapter} id={chapter} typography={typography} reduced={reduced} transition={transition} sharedTimeRef={sharedTimeRef}/>

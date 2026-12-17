@@ -1,4 +1,5 @@
 import {phrases} from '@/data/flowers';
+import {CanvasTexture,LinearMipmapLinearFilter,LinearFilter} from 'three';
 import type {PhraseRect} from '../geometry/calligram';
 
 const script=(code:string)=>['hi','ar','ja','ko','zh'].includes(code)?code:'base';
@@ -12,7 +13,7 @@ async function loadFonts(){
     document.fonts.add(await face.load());
   }));
 }
-type Atlas={canvas:HTMLCanvasElement; entries:PhraseRect[]};
+type Atlas={texture:CanvasTexture; entries:PhraseRect[]};
 let pending:Promise<Atlas>|undefined;
 
 async function build():Promise<Atlas>{
@@ -47,7 +48,12 @@ async function build():Promise<Atlas>{
     const uv:PhraseRect['uv']=[cell.x/width,1-(cell.y+cell.h)/height,(cell.x+cell.w)/width,1-cell.y/height];
     return {aspect:cell.w/cell.h,uv};
   });
-  return {canvas,entries};
+  // One shared atlas for all six plants, including both sides of a transition.
+  // The canvas texture lives for this page session; material geometry is
+  // still disposed per flower, and the renderer releases GPU allocations.
+  const texture=new CanvasTexture(canvas);
+  texture.generateMipmaps=true;texture.minFilter=LinearMipmapLinearFilter;texture.magFilter=LinearFilter;
+  return {texture,entries};
 }
 export function getAtlas(){
   if(!pending)pending=build().catch(error=>{pending=undefined;throw error;});
