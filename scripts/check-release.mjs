@@ -17,7 +17,8 @@ for(const [file,...args] of [
   ['scripts/check-flower-transitions.mjs'],
   ['scripts/check-bouquet.mjs'],
   ['scripts/check-runtime.mjs'],
-  ['scripts/check-music.mjs']
+  ['scripts/check-music.mjs'],
+  ['scripts/check-performance.mjs']
 ]){
   console.log('\n=== '+file+' ===');
   const result=spawnSync(process.execPath,[file,...args],{stdio:'inherit'});

@@ -51,6 +51,7 @@ export default function ParticleMorph({transition,sharedTimeRef}:{transition:Spe
    const f=sampleTransition(transition,performance.now()),t=sharedTimeRef.current;
    const m=points.current.material as T.ShaderMaterial;
    points.current.visible=f.morph>.001;
+   if(!points.current.visible)return;
    points.current.rotation.y=.22*Math.sin(t*.19);
    m.uniforms.time.value=t;m.uniforms.sway.value=T.MathUtils.lerp(styles[from],styles[to],f.travel);
    m.uniforms.travel.value=f.travel;m.uniforms.opacityScale.value=f.morph;m.uniforms.pixelRatio.value=gl.getPixelRatio();

@@ -4,7 +4,12 @@
 export type ParticleData={positions:Float32Array;colors:Float32Array;normals:Float32Array};
 const quantize=(v:number,min:number,max:number)=>Math.max(0,Math.min(1023,Math.floor((v-min)/(max-min)*1023)));
 function spread(v:number){v=(v|(v<<16))&0x030000ff;v=(v|(v<<8))&0x0300f00f;v=(v|(v<<4))&0x030c30c3;return (v|(v<<2))&0x09249249;}
-function ranked(p:Float32Array){
+// Models are immutable and retained by the six-species geometry cache.
+type Ranks=[Uint32Array,Uint32Array];
+const rankCache=new WeakMap<Float32Array,Ranks>();
+function ranked(p:Float32Array):Ranks{
+  const cached=rankCache.get(p);
+  if(cached)return cached;
   const bins:[number[],number[]]=[[],[]];
   const keys=new Uint32Array(p.length/3);
   for(let i=0;i<keys.length;i++){
@@ -13,7 +18,9 @@ function ranked(p:Float32Array){
     bins[y<.5?0:1].push(i);
   }
   for(const bin of bins)bin.sort((a,b)=>keys[a]-keys[b]||a-b);
-  return bins;
+  const ranks: Ranks=[Uint32Array.from(bins[0]),Uint32Array.from(bins[1])];
+  rankCache.set(p,ranks);
+  return ranks;
 }
 export function pairParticles(from:ParticleData,to:ParticleData){
   const a=ranked(from.positions),b=ranked(to.positions);

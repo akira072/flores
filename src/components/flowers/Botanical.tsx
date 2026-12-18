@@ -6,6 +6,7 @@ import {calligram} from '@/engine/geometry/calligram';
 import {typographyProfiles,type TypographyProfile} from '@/engine/geometry/typographyProfiles';
 import {calligram as repositoryCalligram} from '@/engine/geometry/clusterTypography';
 import {getFlowerData} from '@/engine/geometry/cache';
+import {sampleParticleTriples} from '@/engine/geometry/particleSampling';
 import type {Atlas} from '@/engine/typography/atlas';
 import type {FlowerId} from '@/data/flowers';
 import {opacityFor,type FlowerTransition} from '@/engine/transitions/timeline';
@@ -70,14 +71,8 @@ export default function Botanical({id,atlas,reduced,transition=null,sharedTimeRe
    };
    // Six plants share the same canvas. Retain the complete depth mesh, but
    // deterministically sample the point cloud at bouquet scale.
-   const sparse=(values:Float32Array)=>{
-     if(densityStride<=1)return values;
-     const sample=new Float32Array(Math.ceil(values.length/3/densityStride)*3);
-     for(let i=0,j=0;i<values.length;i+=3*densityStride,j+=3)sample.set(values.subarray(i,i+3),j);
-     return sample;
-   };
-   const pg=geo(sparse(d.positions),sparse(d.colors));
-   pg.setAttribute('botanicalNormal',new T.BufferAttribute(sparse(d.normals),3));
+   const pg=geo(sampleParticleTriples(d.positions,densityStride),sampleParticleTriples(d.colors,densityStride));
+   pg.setAttribute('botanicalNormal',new T.BufferAttribute(sampleParticleTriples(d.normals,densityStride),3));
    return {pg,lg:geo(d.lines,d.lineColors),mg:geo(d.vertices),surfaces:d.surfaces};
  },[id,densityStride]);
  const words=useMemo(()=>{
@@ -94,6 +89,7 @@ export default function Botanical({id,atlas,reduced,transition=null,sharedTimeRe
    const t=reduced?0:(sharedTimeRef?.current??elapsed.current);
    const opacity=sceneOpacityRef?.current??opacityFor(id,transition,performance.now());
    if(group.current)group.current.visible=opacity>.001;
+   if(opacity<=.001)return;
    for(const obj of [points.current,depth.current,text.current,lines.current]){
      if(!obj)continue;
      const m=obj.material as T.ShaderMaterial;m.uniforms.time.value=t;

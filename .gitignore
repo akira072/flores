@@ -43,3 +43,11 @@ next-env.d.ts
 # Licensed audio is supplied by the site owner, not bundled with the source.
 /public/audio/*
 !/public/audio/README.md
+
+# Interrupted local regression checks and packaged update archives.
+/.flores-geometry-*/
+/.flores-morph-*/
+/.flores-bouquet-*/
+/.flores-runtime-*/
+/.flores-performance-*/
+/flores-v*.zip

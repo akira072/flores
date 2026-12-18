@@ -93,20 +93,72 @@ html,body{margin:0;background:#000;color:#f6e9ef;font-family:Arial,sans-serif}.f
 .music-note,.music-muted,.music-error{font-size:12px;color:var(--music-muted);line-height:1.5;margin:0}.music-note{display:grid;gap:3px}.music-note a{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;color:var(--music-green);text-decoration:none}.music-note a:hover{text-decoration:underline}.music-error{color:#ffbebf;padding:7px 9px;margin-top:5px;background:#3f1d23d9;border-radius:10px}
 .spotify-embed-host{width:100%;min-width:0;border-radius:12px}.spotify-embed-host iframe{width:100%!important;max-width:100%;border:0;display:block;border-radius:12px}
 
-/* React Bits classic GooeyNav adaptation: bounded CSS blur/contrast particles.
-   Effect only covers the visual highlight, never the readable text/controls. */
-.music-gooey-nav{--gooey-active:0;position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:4px;isolation:isolate;border:1px solid #ffffff15;border-radius:16px;background:#0b100eaf;overflow:hidden}
+/* React Bits classic GooeyNav adaptation: the unfiltered pill and its
+   perimeter droplets share one sliding indicator. The alpha-only liquid
+   filter is enabled for the brief burst, never continuously or on text. */
+.music-gooey-nav{
+  --gooey-active:0;--gooey-ink:#c8f5d9;
+  position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  padding:12px 7px;isolation:isolate;border:1px solid #ffffff1c;
+  border-radius:21px;background:#0b1510;overflow:visible;
+}
 .music-gooey-nav[data-active="1"]{--gooey-active:1}
-.music-gooey-field{position:absolute;inset:4px;pointer-events:none;overflow:hidden;filter:blur(4px) contrast(24);mix-blend-mode:lighten;isolation:isolate;border-radius:12px}
-.music-gooey-field::before{content:'';position:absolute;inset:0;background:#000;z-index:-1}
-.music-gooey-pill{position:absolute;inset:4px auto 4px 4px;width:calc(50% - 8px);border-radius:100px;background:#bce8ce;transform:translateX(calc(var(--gooey-active) * (100% + 8px)));transition:transform .38s cubic-bezier(.2,.8,.18,1)}
-.music-gooey-burst{position:absolute;left:calc((var(--gooey-active) * 50%) + 25%);top:50%;width:0;height:0}.music-gooey-particle{position:absolute;display:block;width:13px;height:13px;left:-6.5px;top:-6.5px;animation:music-gooey-particle var(--time) ease both}.music-gooey-particle i{display:block;width:100%;height:100%;border-radius:50%;background:#bce8ce;animation:music-gooey-point var(--time) ease both}
-@keyframes music-gooey-particle{0%{transform:rotate(0) translate(var(--start-x),var(--start-y))}70%{transform:rotate(calc(var(--rotate)*.5)) translate(var(--end-x),var(--end-y))}100%{transform:rotate(var(--rotate)) translate(0,0)}}
-@keyframes music-gooey-point{0%{opacity:0;transform:scale(0)}25%{opacity:1;transform:scale(.65)}65%{opacity:1;transform:scale(var(--scale))}100%{opacity:0;transform:scale(0)}}
-.flores-music .music-gooey-tab{position:relative;z-index:1;border:0;background:transparent;border-radius:12px;padding:8px 6px;font-size:12px;font-weight:600;white-space:nowrap;color:#b9c4bd;min-width:0;min-height:44px}.flores-music .music-gooey-tab[aria-pressed="true"]{color:#12291d}.flores-music .music-gooey-tab:hover{background:#ffffff0b}.flores-music .music-gooey-tab[aria-pressed="true"]:hover{background:transparent}.flores-music .music-gooey-tab:focus-visible{outline-offset:-3px}
-/* A stable, accessible selection even on browsers without filters. */
-@supports not (filter:blur(4px) contrast(24)){.music-gooey-field{display:none}.flores-music .music-gooey-tab[aria-pressed="true"]{background:#bce8ce;color:#12291d}}
-@media(prefers-reduced-motion:reduce){.flores-music *,.flores-music *::before,.flores-music *::after{animation:none!important;transition:none!important}.music-equalizer.is-playing i{transform:scaleY(.7)}.music-gooey-field{filter:none;mix-blend-mode:normal}.music-gooey-field::before,.music-gooey-burst{display:none}}
+.music-gooey-defs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.music-gooey-field{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.music-gooey-indicator{
+  position:absolute;inset:12px auto 12px 7px;width:calc((100% - 14px) / 2);
+  transform:translateX(calc(var(--gooey-active) * 100%));
+  transition:transform .57s cubic-bezier(.2,.8,.2,1);
+}
+.music-gooey-pill{position:absolute;inset:0;background:var(--gooey-ink);border-radius:999px}
+.music-gooey-nav[data-burst="true"] .music-gooey-pill{animation:music-gooey-squish .78s cubic-bezier(.22,.7,.3,1) both}
+@keyframes music-gooey-squish{
+  0%{transform:scale(1)}
+  23%{transform:scale(1.09,.87)}
+  52%{transform:scale(.96,1.07)}
+  77%{transform:scale(1.025,.97)}
+  100%{transform:scale(1)}
+}
+.music-gooey-burst{position:absolute;inset:0;pointer-events:none}
+.music-gooey-particle{
+  position:absolute;left:var(--anchor-x);top:var(--anchor-y);
+  width:var(--size);height:var(--size);margin:calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius:50%;background:var(--gooey-ink);
+  animation:music-gooey-drop var(--duration) var(--delay) cubic-bezier(.22,.65,.3,1) both;
+}
+@keyframes music-gooey-drop{
+  0%{opacity:0;transform:translate(var(--inside-x),var(--inside-y)) scale(.35)}
+  18%{opacity:1;transform:translate(0,0) scale(.95)}
+  43%{opacity:1;transform:translate(var(--spread-x),var(--spread-y)) scale(1.1)}
+  65%{opacity:1;transform:translate(calc(var(--spread-x)*.55),calc(var(--spread-y)*.55)) scale(.9)}
+  84%{opacity:1;transform:translate(0,0) scale(.8)}
+  100%{opacity:0;transform:translate(var(--inside-x),var(--inside-y)) scale(.25)}
+}
+.flores-music .music-gooey-tab{
+  position:relative;z-index:1;border:0;background:transparent;border-radius:999px;
+  padding:8px 6px;font-size:12px;font-weight:600;white-space:nowrap;
+  color:#d7e8df;min-width:0;min-height:44px;transition:color .15s;
+}
+.flores-music .music-gooey-tab[aria-pressed="true"]{color:#12291d}
+.flores-music .music-gooey-tab:hover,.flores-music .music-gooey-tab[aria-pressed="true"]:hover{background:transparent}
+.flores-music .music-gooey-tab:focus-visible{outline-offset:-3px}
+/* The labels stay legible while the bright pill travels beneath them.
+   Without blending, the pill snaps into place while droplets still animate. */
+@supports (mix-blend-mode:difference){
+  .flores-music .music-gooey-tab,.flores-music .music-gooey-tab[aria-pressed="true"]{
+    color:#f5fff8;mix-blend-mode:difference;
+  }
+}
+@supports not (mix-blend-mode:difference){
+  .music-gooey-indicator{transition:none}
+  .music-gooey-nav[data-burst="true"] .music-gooey-pill{animation:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .flores-music *,.flores-music *::before,.flores-music *::after{animation:none!important;transition:none!important}
+  .music-equalizer.is-playing i{transform:scaleY(.7)}
+  .music-gooey-field{filter:none!important}
+  .music-gooey-burst{display:none}
+}
 @media(max-width:700px){.flores-music{width:min(356px,calc(100vw - 24px));right:12px;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px}.soundtrack-player{width:100%;justify-self:stretch;min-width:0}.soundtrack-bar{padding:5px 7px 2px;border-radius:17px}.soundtrack-main{gap:6px}.soundtrack-disc{width:32px;height:32px;border-radius:10px}.soundtrack-disc svg{width:14px;height:14px}.soundtrack-track strong{font-size:12px}.soundtrack-track span{font-size:10px}.soundtrack-controls{gap:0}.flores-music .soundtrack-play,.flores-music .soundtrack-skip{min-width:44px;min-height:44px}.soundtrack-progress{height:24px}.spotify-player{width:auto;justify-self:end}.flores-music .spotify-toggle{padding-inline:10px;min-height:44px}.spotify-toggle .spotify-chevron{display:none}.music-panel{position:absolute;right:0;top:100%;width:100%;max-height:calc(100dvh - 170px)}.flores-music:has(.spotify-player:only-child){grid-template-columns:1fr}.flores-music:has(.spotify-player:only-child) .music-panel{max-height:calc(100dvh - 145px)}}
 @media(max-width:380px){.flores-music{right:8px;width:calc(100vw - 16px)}.soundtrack-disc{display:none}.soundtrack-bar{padding-inline:6px}.music-panel{padding:10px}}
 @media(orientation:landscape) and (max-height:520px){.flores-music{top:54px;right:16px;max-width:min(356px,calc(100vw - 32px));gap:6px}.music-panel{max-height:calc(100dvh - 170px)}.soundtrack-bar{padding-block:4px 1px}}

@@ -10,6 +10,7 @@ import {SceneUnavailable} from './SceneBoundary';
 import {sampleTransition,isSpeciesTransition,type FlowerTransition} from '@/engine/transitions/timeline';
 import {isFlowerId,type ChapterId} from '@/data/flowers';
 import type {Atlas} from '@/engine/typography/atlas';
+import {evaluateQuality,newQualityWindow} from '@/engine/render/quality';
 
 const colors={rose:'#ff80ac',lily:'#fff4cc',tulip:'#ff9a92',sunflower:'#ffc65b',lavender:'#bda0ff',hydrangea:'#9dcaff',bouquet:'#eac2dd'};
 const cameraHeight:Record<ChapterId,number>={rose:2.65,lily:3.25,tulip:2.35,sunflower:3.65,lavender:2.25,hydrangea:2.65,bouquet:2.85};
@@ -46,15 +47,28 @@ function CameraMotion({id,reduced,transition,sharedTimeRef,initial,onReady}:{id:
  },-2);
  return null;
 }
+const defaultDpr: [number,number]=[1,1.5];
+function AdaptiveResolution({active,onDpr}:{active:boolean;onDpr:(dpr:number)=>void}){
+ const window=useRef(newQualityWindow());
+ useFrame(({viewport},dt)=>{
+   const next=evaluateQuality(window.current,dt,viewport.dpr,viewport.initialDpr,active);
+   window.current=next.window;
+   // Set the Canvas prop only when a sustained pacing change warrants it.
+   if(next.dpr!==viewport.dpr)onDpr(next.dpr);
+ });
+ return null;
+}
 export default function FlowerScene({id,atlas,reduced,transition,onReady}:{id:ChapterId;atlas:Atlas|null;reduced:boolean;transition:FlowerTransition|null;onReady:(from:ChapterId,to:ChapterId)=>void}){
  const visible=useSyncExternalStore(subscribeVisibility,getVisible,()=>true);
  const [initial]=useState(id);
  const [camera]=useState(()=>({position:[0,cameraHeight[id],cameraDistance(id)] as [number,number,number],fov:43}));
  const sharedTimeRef=useRef(0);
+ const [dpr,setDpr]=useState<number|undefined>();
  const ids=transition?[transition.from,transition.to]:[id];
  // No continuous rendering on hidden tabs or motion-reduced idle chapters.
  const frameloop=!visible?'never':reduced&&!transition?'demand':'always';
- return <Canvas camera={camera} dpr={[1,1.5]} frameloop={frameloop} fallback={<SceneUnavailable/>} gl={{alpha:true,preserveDrawingBuffer:false}}>
+ return <Canvas camera={camera} dpr={dpr??defaultDpr} frameloop={frameloop} fallback={<SceneUnavailable/>} gl={{alpha:true,preserveDrawingBuffer:false}}>
+   <AdaptiveResolution key={visible&&!reduced&&!transition?'active':'idle'} active={visible&&!reduced&&!transition} onDpr={setDpr}/>
    <CameraMotion id={id} initial={initial} reduced={reduced} transition={transition} sharedTimeRef={sharedTimeRef} onReady={onReady}/>
    {ids.map(chapter=>isFlowerId(chapter)
      ?<Botanical key={chapter} id={chapter} atlas={atlas} reduced={reduced} transition={transition} sharedTimeRef={sharedTimeRef}/>
