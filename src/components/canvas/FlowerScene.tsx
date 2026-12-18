@@ -1,6 +1,6 @@
 'use client';
-import {Canvas,useFrame} from '@react-three/fiber';
-import {useRef,useState,useSyncExternalStore} from 'react';
+import {Canvas,useFrame,useThree} from '@react-three/fiber';
+import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {PerspectiveCamera,Vector3} from 'three';
 import {OrbitControls,Sparkles} from '@react-three/drei';
 import Botanical from '@/components/flowers/Botanical';
@@ -58,7 +58,19 @@ function AdaptiveResolution({active,onDpr}:{active:boolean;onDpr:(dpr:number)=>v
  });
  return null;
 }
-export default function FlowerScene({id,atlas,reduced,transition,onReady}:{id:ChapterId;atlas:Atlas|null;reduced:boolean;transition:FlowerTransition|null;onReady:(from:ChapterId,to:ChapterId)=>void}){
+// Losing the WebGL context can leave transition readiness permanently
+// pending. Surface the same accessible fallback instead of a frozen scene.
+function CanvasHealth({onUnavailable}:{onUnavailable:()=>void}){
+ const renderer=useThree(state=>state.gl);
+ useEffect(()=>{
+   const canvas=renderer.domElement;
+   if(renderer.getContext().isContextLost()){onUnavailable();return;}
+   canvas.addEventListener('webglcontextlost',onUnavailable);
+   return()=>canvas.removeEventListener('webglcontextlost',onUnavailable);
+ },[renderer,onUnavailable]);
+ return null;
+}
+export default function FlowerScene({id,atlas,reduced,transition,onReady,onUnavailable}:{id:ChapterId;atlas:Atlas|null;reduced:boolean;transition:FlowerTransition|null;onReady:(from:ChapterId,to:ChapterId)=>void;onUnavailable:()=>void}){
  const visible=useSyncExternalStore(subscribeVisibility,getVisible,()=>true);
  const [initial]=useState(id);
  const [camera]=useState(()=>({position:[0,cameraHeight[id],cameraDistance(id)] as [number,number,number],fov:43}));
@@ -68,6 +80,7 @@ export default function FlowerScene({id,atlas,reduced,transition,onReady}:{id:Ch
  // No continuous rendering on hidden tabs or motion-reduced idle chapters.
  const frameloop=!visible?'never':reduced&&!transition?'demand':'always';
  return <Canvas camera={camera} dpr={dpr??defaultDpr} frameloop={frameloop} fallback={<SceneUnavailable/>} gl={{alpha:true,preserveDrawingBuffer:false}}>
+   <CanvasHealth onUnavailable={onUnavailable}/>
    <AdaptiveResolution key={visible&&!reduced&&!transition?'active':'idle'} active={visible&&!reduced&&!transition} onDpr={setDpr}/>
    <CameraMotion id={id} initial={initial} reduced={reduced} transition={transition} sharedTimeRef={sharedTimeRef} onReady={onReady}/>
    {ids.map(chapter=>isFlowerId(chapter)

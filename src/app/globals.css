@@ -162,3 +162,38 @@ html,body{margin:0;background:#000;color:#f6e9ef;font-family:Arial,sans-serif}.f
 @media(max-width:700px){.flores-music{width:min(356px,calc(100vw - 24px));right:12px;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px}.soundtrack-player{width:100%;justify-self:stretch;min-width:0}.soundtrack-bar{padding:5px 7px 2px;border-radius:17px}.soundtrack-main{gap:6px}.soundtrack-disc{width:32px;height:32px;border-radius:10px}.soundtrack-disc svg{width:14px;height:14px}.soundtrack-track strong{font-size:12px}.soundtrack-track span{font-size:10px}.soundtrack-controls{gap:0}.flores-music .soundtrack-play,.flores-music .soundtrack-skip{min-width:44px;min-height:44px}.soundtrack-progress{height:24px}.spotify-player{width:auto;justify-self:end}.flores-music .spotify-toggle{padding-inline:10px;min-height:44px}.spotify-toggle .spotify-chevron{display:none}.music-panel{position:absolute;right:0;top:100%;width:100%;max-height:calc(100dvh - 170px)}.flores-music:has(.spotify-player:only-child){grid-template-columns:1fr}.flores-music:has(.spotify-player:only-child) .music-panel{max-height:calc(100dvh - 145px)}}
 @media(max-width:380px){.flores-music{right:8px;width:calc(100vw - 16px)}.soundtrack-disc{display:none}.soundtrack-bar{padding-inline:6px}.music-panel{padding:10px}}
 @media(orientation:landscape) and (max-height:520px){.flores-music{top:54px;right:16px;max-width:min(356px,calc(100vw - 32px));gap:6px}.music-panel{max-height:calc(100dvh - 170px)}.soundtrack-bar{padding-block:4px 1px}}
+
+/* Read the phrases directly, including when 3D or atlas rendering is unavailable. */
+.mode-actions{display:flex;align-items:center;gap:6px;min-width:0;pointer-events:auto}
+.cinematic .language-reader-trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-width:44px;min-height:44px;padding:8px 13px}
+.language-reader-dialog{position:fixed;inset:0;margin:auto;padding:20px;width:min(540px,calc(100vw - 32px));max-height:min(660px,calc(100dvh - 48px));border:1px solid #805868;border-radius:22px;background:#160f17;color:#f6e9ef;box-shadow:0 24px 80px #000a;pointer-events:auto;overflow:hidden}
+.language-reader-dialog:not([open]){display:none}
+.language-reader-dialog[open]{display:flex;flex-direction:column;gap:8px}
+.language-reader-dialog::backdrop{background:#030104c7}
+.language-reader-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.language-reader-heading h2{font:400 32px Georgia,serif;margin:0}
+.cinematic .language-reader-close{min-width:44px;padding:0;display:grid;place-items:center}
+.language-reader-dialog p{margin:0;color:#d1b9c6;font:14px/1.5 Arial,sans-serif}
+.language-reader-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;overflow:auto;overscroll-behavior:contain;min-height:0;padding:4px;margin:0;list-style:none;scrollbar-width:thin}
+.language-reader-list:focus-visible{outline:2px solid #ffc1d8;outline-offset:-2px;border-radius:6px}
+.language-reader-list li{display:flex;flex-direction:column;gap:5px;min-width:0;padding:13px 6px;border-bottom:1px solid #ffffff1a}
+.language-reader-name{font-size:12px;color:#d1b9c6}
+.language-reader-phrase{font:700 19px/1.6 "Flores Reader Base",Arial,sans-serif;color:#ffb6d2;overflow-wrap:anywhere;unicode-bidi:isolate}
+@font-face{font-family:"Flores Reader Base";src:url("/fonts/flores-base.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"Flores Reader Hindi";src:url("/fonts/flores-hi.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"Flores Reader Arabic";src:url("/fonts/flores-ar.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"Flores Reader Japanese";src:url("/fonts/flores-ja.otf") format("opentype");font-weight:700;font-display:swap}
+@font-face{font-family:"Flores Reader Korean";src:url("/fonts/flores-ko.otf") format("opentype");font-weight:700;font-display:swap}
+@font-face{font-family:"Flores Reader Chinese";src:url("/fonts/flores-zh.otf") format("opentype");font-weight:700;font-display:swap}
+.language-reader-phrase:lang(hi){font-family:"Flores Reader Hindi",sans-serif}
+.language-reader-phrase:lang(ar){font-family:"Flores Reader Arabic",sans-serif;text-align:start}
+.language-reader-phrase:lang(ja){font-family:"Flores Reader Japanese",sans-serif}
+.language-reader-phrase:lang(ko){font-family:"Flores Reader Korean",sans-serif}
+.language-reader-phrase:lang(zh){font-family:"Flores Reader Chinese",sans-serif}
+@media(max-width:700px){
+  .mode-actions{gap:4px}
+  .cinematic .language-reader-trigger{padding:0;flex:none}
+  .language-reader-trigger span{display:none}
+  #mode-toggle{min-width:0;max-width:calc(100vw - 222px);white-space:normal;line-height:1.15}
+}
+@media(max-width:460px){.language-reader-dialog{padding:14px}.language-reader-list{grid-template-columns:1fr}}

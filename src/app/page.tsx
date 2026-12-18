@@ -6,9 +6,13 @@ import {MORPH_DURATION,BOUQUET_DURATION,REDUCED_DURATION,type FlowerTransition} 
 import {chapterAtOffset,keyboardChapter} from '@/engine/transitions/navigation';
 import TitleLaser from '@/components/animations/TitleLaser';
 import MusicPlayer from '@/components/music/MusicPlayer';
+import LanguageReader from '@/components/accessibility/LanguageReader';
 import type {Atlas} from '@/engine/typography/atlas';
 import SceneBoundary,{SceneUnavailable} from '@/components/canvas/SceneBoundary';
-const Scene=dynamic(()=>import('@/components/canvas/FlowerScene'),{ssr:false});
+const Scene=dynamic(()=>import('@/components/canvas/FlowerScene'),{
+ ssr:false,
+ loading:()=> <div className="scene-unavailable" role="status">Preparing flowers…</div>,
+});
 function subscribe(cb:()=>void){const m=window.matchMedia('(prefers-reduced-motion: reduce)');m.addEventListener('change',cb);return ()=>m.removeEventListener('change',cb);}
 const colors=['#ff477e','#fff1d6','#ff7868','#ffc83d','#a78bfa','#79b8ff','#e9b6d1'];
 type Journey={index:number;transition:FlowerTransition|null};
@@ -60,10 +64,10 @@ export default function Home(){
    const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
    window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);
    window.visualViewport?.addEventListener('resize',schedule);
-   const observer=new ResizeObserver(schedule);
-   if(track.current)observer.observe(track.current);
+   const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(schedule);
+   if(track.current)observer?.observe(track.current);
    update();
-   return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);window.visualViewport?.removeEventListener('resize',schedule);};
+   return()=>{cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);window.visualViewport?.removeEventListener('resize',schedule);};
  },[reduced,sceneUnavailable]);
  const onReady=useCallback((from:ChapterId,to:ChapterId)=>{
    const started=performance.now();
@@ -77,6 +81,19 @@ export default function Home(){
    },Math.max(0,transition.duration-(performance.now()-transition.started)));
    return()=>window.clearTimeout(timer);
  },[transition,reduced]);
+ // If a renderer never delivers its first transition frame, keep the
+ // journey usable in text-only mode. Hidden tabs do not spend this budget.
+ useEffect(()=>{
+   if(!transition||transition.started!==null||sceneUnavailable)return;
+   let timer:number|undefined;
+   const schedule=()=>{
+     window.clearTimeout(timer);
+     if(!document.hidden)timer=window.setTimeout(onUnavailable,12000);
+   };
+   document.addEventListener('visibilitychange',schedule);
+   schedule();
+   return()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',schedule);};
+ },[transition,sceneUnavailable,onUnavailable]);
  const flower=gallery[index],targetIndex=transition?indexOf(transition.to):index;
  const incoming=gallery[targetIndex],running=transition?.started!==null&&transition!==null;
  const locked=transition!==null;
@@ -84,7 +101,8 @@ export default function Home(){
  useEffect(()=>{
    const onKey=(e:KeyboardEvent)=>{
      if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.repeat)return;
-     if(e.target instanceof HTMLElement&&(e.target.isContentEditable||e.target.closest('input,textarea,select,[role="textbox"]')))return;
+     if(document.querySelector('dialog[open]'))return;
+     if(e.target instanceof Element&&(e.target.closest('input,textarea,select,[role="textbox"],[data-music-controls]')||(e.target instanceof HTMLElement&&e.target.isContentEditable)))return;
      const target=keyboardChapter(e.key,index,gallery.length);
      if(target===null)return;
      e.preventDefault();
@@ -117,7 +135,7 @@ export default function Home(){
      <div className="atmosphere" aria-hidden="true"/>
      {transition&&<div key={incoming.id} className={`atmosphere mood-${incoming.id} transition-atmosphere ${running?'is-running':''}`} aria-hidden="true"/>}
      <div className="stage" role={sceneUnavailable?undefined:'img'} aria-label={sceneUnavailable?undefined:`${flower.name} rendered in ${text?'multilingual declarations of love':'colored particles'}`}>
-       {sceneUnavailable?<SceneUnavailable/>:<SceneBoundary onUnavailable={onUnavailable}><Scene id={flower.id} atlas={mode.kind==='language'?mode.atlas:null} reduced={reduced} transition={transition} onReady={onReady}/></SceneBoundary>}
+       {sceneUnavailable?<SceneUnavailable/>:<SceneBoundary onUnavailable={onUnavailable}><Scene id={flower.id} atlas={mode.kind==='language'?mode.atlas:null} reduced={reduced} transition={transition} onReady={onReady} onUnavailable={onUnavailable}/></SceneBoundary>}
      </div>
      <header>flores. <small>FOR MY LOVE / {String(index+1).padStart(3,'0')}</small></header>
      <div className="laser-panel">
@@ -126,7 +144,7 @@ export default function Home(){
        {transition&&<section key={incoming.id} className={`transition-title-in ${running?'is-running':''}`} aria-hidden="true" style={{'--laser':colors[targetIndex]} as React.CSSProperties}><small>{String(targetIndex+1).padStart(2,'0')} / {incoming.latin.toUpperCase()}</small><h1>{incoming.name}.</h1><p>{incoming.message}</p></section>}
      </div>
      <footer>
-       <button type="button" id="mode-toggle" aria-label={modeAccess} aria-disabled={modeUnavailable} aria-busy={mode.kind==='loading'} onClick={switchMode}>{modeLabel}</button>
+       <div className="mode-actions"><button type="button" id="mode-toggle" aria-label={modeAccess} aria-disabled={modeUnavailable} aria-busy={mode.kind==='loading'} onClick={switchMode}>{modeLabel}</button><LanguageReader/></div>
        <nav aria-label="Flower selection"><button type="button" aria-label="Previous flower" aria-keyshortcuts="ArrowLeft" aria-disabled={locked||index===0} onClick={()=>{if(!locked&&index>0)go(index-1);}}>←</button><span aria-hidden="true">{index+1} / {gallery.length}</span><button type="button" aria-label="Next flower" aria-keyshortcuts="ArrowRight" aria-disabled={locked||index===gallery.length-1} onClick={()=>{if(!locked&&index<gallery.length-1)go(index+1);}}>→</button></nav>
        <small>SCROLL / DRAG TO EXPLORE</small>
      </footer>

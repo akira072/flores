@@ -109,9 +109,31 @@ export default function LocalMusicPlayer({ ref, beforePlay }: { ref: Ref<Soundtr
   return <section className="soundtrack-player" aria-label="Local soundtrack" data-music-controls>
     {tracks.map((song, i) => <audio key={song.file} ref={audio => { audioRefs.current[i] = audio; }} src={song.file} preload="auto"
       onLoadedMetadata={event => updateProgress(event.currentTarget, i)} onDurationChange={event => updateProgress(event.currentTarget, i)} onTimeUpdate={event => updateProgress(event.currentTarget, i)}
-      onPlaying={() => { if (active.current === i && wantsPlayback.current) { setPlaying(true); setLoading(false); } }}
+      onPlaying={event => {
+        const audio = event.currentTarget;
+        if (active.current !== i) { audio.pause(); return; }
+        if (audio.paused) return;
+        // A native media-control resume follows the same ownership rule as
+        // pressing Play in the Flores player.
+        if (!wantsPlayback.current) {
+          wantsPlayback.current = true;
+          attempted.current = true;
+          request.current++;
+          beforePlay();
+          setError('');
+        }
+        setPlaying(true);
+        setLoading(false);
+      }}
       onWaiting={() => { if (active.current === i && wantsPlayback.current) setLoading(true); }}
-      onPause={() => { if (active.current === i && audioRefs.current[i]?.paused) setPlaying(false); }}
+      onPause={event => {
+        const audio = event.currentTarget;
+        if (active.current !== i || !audio.paused) return;
+        setPlaying(false);
+        // Native media controls or OS audio interruptions can pause us too.
+        // A natural track ending must still be allowed to advance the queue.
+        if (!audio.ended) { wantsPlayback.current = false; request.current++; setLoading(false); }
+      }}
       onEnded={() => { if (active.current === i && wantsPlayback.current) void play((i + 1) % tracks.length, true); }}
       onError={() => { if (active.current === i && wantsPlayback.current) { wantsPlayback.current = false; setPlaying(false); setLoading(false); setError('Audio unavailable. Check the MP3 file.'); } }}/>) }
     <div className="soundtrack-bar" data-track={index}>

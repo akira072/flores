@@ -1,13 +1,18 @@
-
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { siteOrigin, siteTitle, siteDescription, shareImage } from "@/lib/site";
 import "./globals.css";
 
+const image = siteOrigin ? { ...shareImage, url: new URL(shareImage.url, siteOrigin).href } : undefined;
 
+export const viewport: Viewport = {
+  themeColor: "#020203",
+  colorScheme: "dark",
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
-  title: "Flores — Flowers That Never Fade",
-  description:
-    "An immersive botanical collection. Flowers that never fade, written in code.",
+  title: siteTitle,
+  description: siteDescription,
   applicationName: "Flores",
   keywords: [
     "Flores",
@@ -18,6 +23,23 @@ export const metadata: Metadata = {
     "Creative Coding",
     "Digital Bouquet",
   ],
+  ...(siteOrigin ? {
+    metadataBase: new URL(siteOrigin),
+    alternates: { canonical: "/" },
+  } : {}),
+  openGraph: {
+    type: "website",
+    siteName: "Flores",
+    title: siteTitle,
+    description: siteDescription,
+    ...(siteOrigin && image ? { url: siteOrigin, images: [image] } : {}),
+  },
+  twitter: {
+    card: image ? "summary_large_image" : "summary",
+    title: siteTitle,
+    description: siteDescription,
+    ...(image ? { images: [image] } : {}),
+  },
 };
 
 export default function RootLayout({
