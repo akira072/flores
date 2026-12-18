@@ -1,6 +1,6 @@
 # Flores
 
-**Flowers that never fade, written in code.**
+**Flowers that never fade.**
 
 Flores is an interactive digital flower gallery that expresses love through procedural geometry, multilingual typography, cinematic animation and music. Six individually crafted flowers come together in a final bouquet.
 
@@ -33,14 +33,14 @@ Open [localhost:3000](http://localhost:3000).
 
 ### Music setup
 
-The local soundtrack supports **golden hour** and **her** by JVKE. Supply your licensed recordings as:
+The local soundtrack supports **golden hour** and **her** by JVKE. Supply your recordings as:
 
 ```text
 public/audio/golden-hour.mp3
 public/audio/her.mp3
 ```
 
-The player preloads the recordings where the browser allows it, cycles the queue once playback starts and supports seeking. The recordings are separate from the source-code MIT licence. Only distribute them under your music licence; for a Spotify-only build, set `NEXT_PUBLIC_FLORES_LOCAL_MUSIC=0`.
+The player preloads the recordings where the browser allows it, cycles the queue once playback starts and supports seeking. The recordings are separate from the source-code MIT licence. For a Spotify-only build, set `NEXT_PUBLIC_FLORES_LOCAL_MUSIC=0`.
 
 The Spotify player shuffles seven curated tracks at first opening and accepts Spotify track, album and playlist links or URIs. No Web API key is needed. Browsing Spotify does not interrupt local playback; starting actual playback in either player pauses the other. Full-track playback availability is determined by Spotify and the browser.
 
